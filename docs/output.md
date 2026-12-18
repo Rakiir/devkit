@@ -17,7 +17,8 @@ warning labels, keys) and are removed when:
 ## JSON output
 
 With `--json` (or `DEVKIT_OUTPUT=json` / `output: json`), every command writes
-a single JSON document to stdout:
+a single JSON document to stdout (the one exception is `data json`, whose
+output is the formatted input and so holds one document per input value):
 
 - always valid JSON, never colored
 - `snake_case` field names that do not change between releases without a

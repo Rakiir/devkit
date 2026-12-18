@@ -8,6 +8,21 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Phase 2 universal utilities:
+  - `data uuid`: generate version 4 or time-ordered version 7 UUIDs.
+  - `data timestamp`: convert Unix timestamps (unit auto-detected) and
+    dates in common layouts, in any time zone.
+  - `data json`: pretty-print, compact, sort keys and validate JSON,
+    including newline-delimited JSON, with line and column in errors.
+  - `data base64`: encode and decode Base64 (standard or URL-safe,
+    lenient decoding, binary-safe output).
+  - `data url`: percent-encode and decode in component, form or path mode.
+  - `file hash`: checksums with MD5, SHA-1, SHA-2 and SHA-3, in
+    `sha256sum`-compatible output, with `--verify`.
+  - `file large`: list the largest files with size filters and exclusions.
+  - `code todo`: find TODO, FIXME, HACK and XXX comments, with authors.
+- `Printer.RawStdout` for commands that write exact bytes.
+- `Env.Now`, an injectable clock for commands that use the current time.
 - Phase 1 foundation:
   - Cobra application with `version`, `config path`, `config show` and
     `completion` commands.
@@ -23,3 +38,8 @@ uses [Semantic Versioning](https://semver.org/).
   - Version metadata from `-ldflags` or Go build info.
   - CI on Linux, macOS and Windows, and cross-compiled builds for
     linux, darwin and windows on amd64 and arm64.
+
+### Fixed
+
+- Wrong argument counts reported by Cobra ("accepts at most 1 arg(s)")
+  are now usage errors with exit code 2 instead of 1.

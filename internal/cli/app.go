@@ -10,6 +10,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -54,6 +55,7 @@ type Env struct {
 	Stdin      io.Reader
 	Stdout     io.Writer
 	Stderr     io.Writer
+	Now        func() time.Time // clock; time.Now when nil
 }
 
 // app holds the state of one invocation.
@@ -76,6 +78,9 @@ func Run(ctx context.Context, env Env) int {
 }
 
 func newApp(env Env) *app {
+	if env.Now == nil {
+		env.Now = time.Now
+	}
 	name, ok := CommandName(env.Getenv)
 	return &app{env: env, name: name, nameInvalid: !ok}
 }
@@ -111,7 +116,7 @@ func classify(err error) error {
 		return &clierr.Error{Kind: clierr.KindGeneral, Code: clierr.ExitGeneral, Message: "interrupted"}
 	}
 	msg := err.Error()
-	for _, prefix := range []string{"unknown command", "unknown flag", "unknown shorthand flag", "flag needs an argument", "invalid argument", "required flag"} {
+	for _, prefix := range []string{"unknown command", "unknown flag", "unknown shorthand flag", "flag needs an argument", "invalid argument", "required flag", "accepts ", "requires at least "} {
 		if strings.HasPrefix(msg, prefix) {
 			return clierr.Usage("%s", msg)
 		}

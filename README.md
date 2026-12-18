@@ -4,9 +4,10 @@ DevKit is a cross-platform command-line toolkit of everyday developer
 utilities. It runs on Linux, macOS and Windows as a single binary with no
 runtime to install.
 
-> **Status:** the foundation is in place (global flags, configuration, JSON
-> output, exit codes, shell completions). The first utilities (`data uuid`,
-> `data timestamp`, `data json`, ...) are next. See [CHANGELOG.md](CHANGELOG.md).
+> **Status:** the foundation (global flags, configuration, JSON output, exit
+> codes, shell completions) and the first universal utilities are in place.
+> Environment utilities (`net port`, `env doctor`, ...) are next. See
+> [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -34,6 +35,32 @@ devkit version             # print the version
 devkit version --json      # machine-readable output
 devkit config show         # effective settings and where each came from
 devkit completion bash     # shell completion script
+```
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| [`data uuid`](docs/commands/data-uuid.md) | Generate UUIDs (v4, or time-ordered v7) |
+| [`data timestamp`](docs/commands/data-timestamp.md) | Convert between Unix timestamps and dates |
+| [`data json`](docs/commands/data-json.md) | Format and validate JSON |
+| [`data base64`](docs/commands/data-base64.md) | Encode or decode Base64 |
+| [`data url`](docs/commands/data-url.md) | Encode or decode URL percent-encoding |
+| [`file hash`](docs/commands/file-hash.md) | Calculate and verify file checksums |
+| [`file large`](docs/commands/file-large.md) | Find the largest files |
+| [`code todo`](docs/commands/code-todo.md) | Find TODO, FIXME, HACK and XXX comments |
+| [`config`](docs/commands/config.md) | Inspect configuration |
+| [`version`](docs/commands/version.md) | Print version information |
+| [`completion`](docs/commands/completion.md) | Generate shell completion scripts |
+
+```sh
+devkit data uuid -n 3
+devkit data timestamp 1700000000
+curl -s https://api.example.com/items | devkit data json
+devkit data base64 -d aGVsbG8=
+devkit file hash release.tar.gz --verify 5891b5b5...
+devkit file large ~ --min-size 500MB
+devkit code todo src
 ```
 
 ### Global flags
@@ -98,7 +125,8 @@ alias, symlink or shell function; see
 - [Output and logging](docs/output.md)
 - [Exit codes](docs/exit-codes.md)
 - [Custom command name](docs/command-name.md)
-- Commands: [version](docs/commands/version.md),
+- Commands: see the [table above](#commands), or
+  [version](docs/commands/version.md),
   [config](docs/commands/config.md),
   [completion](docs/commands/completion.md)
 
