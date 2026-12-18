@@ -8,6 +8,23 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Phase 3 environment utilities:
+  - `net port`: list the processes listening on ports on Linux (`/proc`),
+    Windows (system socket tables) and macOS (`lsof`), with `--kill` to stop
+    them (needs `--yes`).
+  - `env doctor`: check installed tools and versions, versions required by
+    `go.mod`, `.nvmrc`, `package.json` and other project files, `PATH`
+    problems, Git identity and the Docker daemon.
+  - `env check`: check that the variables in `.env.example` (or named on
+    the command line) are set, without printing values.
+  - `net http`: send a request and report status, timings, redirects and
+    the TLS certificate, with credentials redacted.
+  - `file clean`: remove build artifacts and caches that sit beside their
+    project file; previews unless `--yes`, with `--node` and `--venv` for
+    dependencies.
+- Flags that express explicit intent (`--yes`, `--kill`) cannot be set in
+  the config file; they are ignored there with a warning.
+- `golang.org/x/sys` is now a direct dependency (Windows socket tables).
 - Phase 2 universal utilities:
   - `data uuid`: generate version 4 or time-ordered version 7 UUIDs.
   - `data timestamp`: convert Unix timestamps (unit auto-detected) and

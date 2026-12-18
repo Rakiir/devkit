@@ -5,19 +5,22 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/Rakiir/devkit/internal/clierr"
+	"github.com/Rakiir/devkit/internal/file/clean"
 	"github.com/Rakiir/devkit/internal/file/hash"
 	"github.com/Rakiir/devkit/internal/file/large"
+	"github.com/Rakiir/devkit/internal/fsutil"
 )
 
 func (a *app) fileCommand() *cobra.Command {
 	cmd := groupCommand("file", "Inspect files")
-	cmd.Example = a.examples("file hash go.sum", "file large ~/projects --min-size 100MB")
-	cmd.AddCommand(a.fileHashCommand(), a.fileLargeCommand())
+	cmd.Example = a.examples("file hash go.sum", "file large ~/projects --min-size 100MB", "file clean")
+	cmd.AddCommand(a.fileHashCommand(), a.fileLargeCommand(), a.fileCleanCommand())
 	return cmd
 }
 
@@ -262,4 +265,194 @@ func (a *app) warnSkipped(n int) {
 		hint = " (use --verbose to list them)"
 	}
 	a.printer.Warnf("%d entries could not be read and were skipped%s", n, hint)
+}
+
+// --- file clean ---
+
+type cleanResult struct {
+	Root      string         `json:"root"`
+	DryRun    bool           `json:"dry_run"`
+	Targets   []clean.Target `json:"targets"`
+	TotalSize int64          `json:"total_size"`
+	Planned   int            `json:"planned"`
+	Removed   int            `json:"removed"`
+	Skipped   int            `json:"skipped"`
+	Failed    int            `json:"failed"`
+}
+
+func (a *app) fileCleanCommand() *cobra.Command {
+	var (
+		yes, dryRun, node, venv bool
+		only, exclude           []string
+	)
+	cmd := &cobra.Command{
+		Use:   "clean [dir]",
+		Short: "Remove common build artifacts and caches",
+		Long: fmt.Sprintf(`Remove build artifacts and caches under a directory (default: the current
+one).
+
+Without --yes nothing is removed: the command lists what it would remove,
+with sizes. Run it again with --yes (or -y) to delete.
+
+A folder is only removed when its name matches and the project file it
+belongs to sits beside it:
+
+  node      .next .nuxt .turbo .parcel-cache .svelte-kit, node_modules/.cache   (beside package.json)
+  python    __pycache__ .pytest_cache .mypy_cache .ruff_cache .tox             (anywhere)
+  rust      target                                                              (beside Cargo.toml)
+  maven     target                                                              (beside pom.xml)
+  gradle    build .gradle                                                       (beside build.gradle[.kts] or settings.gradle[.kts])
+  dotnet    bin obj                                                             (beside a .csproj, .fsproj or .vbproj)
+  os        .DS_Store and Thumbs.db files                                       (anywhere)
+
+Dependencies are only removed when asked: --node adds node_modules (beside
+package.json) and --venv adds .venv and venv folders that hold pyvenv.cfg.
+
+Safety: symbolic links and junctions are never followed or removed, .git is
+never entered, nothing outside the directory is touched, and inside a Git
+repository any folder holding tracked files is skipped. The filesystem root
+and your home directory are refused. --yes cannot be set in the config file.
+
+Kinds for --only: %s.`, strings.Join(clean.DefaultKinds(), ", ")),
+		Example: a.examples(
+			"file clean                      # show what would be removed",
+			"file clean --yes",
+			"file clean ~/src/app --only python,rust -y",
+			"file clean --node --venv        # include dependencies",
+			"file clean --exclude vendored --json",
+		),
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			root := "."
+			if len(args) == 1 {
+				root = args[0]
+			}
+			if err := clean.ValidateKinds(only); err != nil {
+				return clierr.Usage("--only: %s", err)
+			}
+			if err := fsutil.ValidatePatterns(exclude); err != nil {
+				return clierr.Usage("--exclude: %s", err)
+			}
+			fi, err := os.Stat(root)
+			if err != nil {
+				return fileError(err)
+			}
+			if !fi.IsDir() {
+				return clierr.Usage("%s is not a directory", root)
+			}
+			if _, err := clean.CheckRoot(root, a.homeDir()); err != nil {
+				return clierr.Usage("%s", err)
+			}
+			log := a.printer.Logger()
+			plan, err := clean.Find(cmd.Context(), root, clean.Options{Only: only, Node: node, Venv: venv, Exclude: exclude, Tracked: clean.GitTracked},
+				func(path string, err error) { log.Debug("skipped", "path", path, "error", err.Error()) })
+			if err != nil {
+				return fileError(err)
+			}
+			a.warnSkipped(plan.Skipped)
+
+			really := yes && !dryRun
+			res := cleanResult{Root: root, DryRun: !really, Targets: plan.Targets}
+			if res.Targets == nil {
+				res.Targets = []clean.Target{}
+			}
+			for i := range res.Targets {
+				t := &res.Targets[i]
+				if t.Status != clean.StatusPlanned {
+					continue
+				}
+				if really {
+					if err := cmd.Context().Err(); err != nil {
+						return err
+					}
+					if err := clean.Remove(t); err != nil {
+						t.Status, t.Reason = clean.StatusFailed, fileError(err).Error()
+						a.printer.Warnf("cannot remove %s: %s", t.Path, t.Reason)
+						continue
+					}
+					t.Status = clean.StatusRemoved
+				}
+				res.TotalSize += t.Size
+			}
+			for _, t := range res.Targets {
+				switch t.Status {
+				case clean.StatusPlanned:
+					res.Planned++
+				case clean.StatusRemoved:
+					res.Removed++
+				case clean.StatusSkipped:
+					res.Skipped++
+				case clean.StatusFailed:
+					res.Failed++
+				}
+			}
+			if err := a.printer.Result(res, func(w io.Writer) error { return a.writeClean(w, res) }); err != nil {
+				return err
+			}
+			if res.Failed > 0 {
+				return fmt.Errorf("%d of %d items could not be removed", res.Failed, res.Failed+res.Removed)
+			}
+			return nil
+		},
+	}
+	f := cmd.Flags()
+	f.BoolVarP(&yes, "yes", "y", false, "really remove the files (without it, only list them)")
+	f.BoolVar(&dryRun, "dry-run", false, "only list what would be removed, even with --yes")
+	f.StringSliceVar(&only, "only", nil, "limit to these kinds: "+strings.Join(clean.DefaultKinds(), ", "))
+	f.BoolVar(&node, "node", false, "also remove node_modules folders")
+	f.BoolVar(&venv, "venv", false, "also remove Python virtual environments (.venv, venv)")
+	f.StringSliceVar(&exclude, "exclude", nil, "never remove or enter files and folders whose name matches these globs")
+	noConfig(f, "yes")
+	return cmd
+}
+
+// homeDir returns the user's home directory from the environment.
+func (a *app) homeDir() string {
+	if a.env.GOOS == "windows" {
+		if h := a.env.Getenv("USERPROFILE"); h != "" {
+			return h
+		}
+	}
+	return a.env.Getenv("HOME")
+}
+
+func (a *app) writeClean(w io.Writer, res cleanResult) error {
+	sizes := make([]string, len(res.Targets))
+	width := 0
+	for i, t := range res.Targets {
+		if t.Status == clean.StatusSkipped {
+			sizes[i] = "skipped"
+		} else {
+			sizes[i] = large.FormatSize(t.Size)
+		}
+		width = max(width, len(sizes[i]))
+	}
+	kindWidth := 0
+	for _, t := range res.Targets {
+		kindWidth = max(kindWidth, len(t.Kind))
+	}
+	for i, t := range res.Targets {
+		if a.printer.Quiet() && t.Status == clean.StatusSkipped {
+			continue
+		}
+		line := fmt.Sprintf("%*s  %-*s  %s", width, sizes[i], kindWidth, t.Kind, t.Path)
+		if t.Reason != "" {
+			line += " (" + t.Reason + ")"
+		}
+		if _, err := fmt.Fprintln(w, line); err != nil {
+			return err
+		}
+	}
+	size := large.FormatSize(res.TotalSize)
+	switch {
+	case len(res.Targets) == 0:
+		a.printer.Infof("nothing to clean in %s", res.Root)
+	case res.DryRun && res.Planned > 0:
+		a.printer.Infof("%d %s, %s. Nothing was removed; run again with --yes to remove them.", res.Planned, plural(res.Planned, "item", "items"), size)
+	case res.DryRun:
+		a.printer.Infof("nothing to remove")
+	default:
+		a.printer.Infof("removed %d %s, freed %s", res.Removed, plural(res.Removed, "item", "items"), size)
+	}
+	return nil
 }

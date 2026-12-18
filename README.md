@@ -48,7 +48,12 @@ devkit completion bash     # shell completion script
 | [`data url`](docs/commands/data-url.md) | Encode or decode URL percent-encoding |
 | [`file hash`](docs/commands/file-hash.md) | Calculate and verify file checksums |
 | [`file large`](docs/commands/file-large.md) | Find the largest files |
+| [`file clean`](docs/commands/file-clean.md) | Remove build artifacts and caches (previews unless `--yes`) |
 | [`code todo`](docs/commands/code-todo.md) | Find TODO, FIXME, HACK and XXX comments |
+| [`net port`](docs/commands/net-port.md) | Identify (and optionally stop) processes occupying ports |
+| [`net http`](docs/commands/net-http.md) | Test an HTTP endpoint: status, timings, redirects, TLS |
+| [`env doctor`](docs/commands/env-doctor.md) | Diagnose tools, project versions, PATH, Git and Docker |
+| [`env check`](docs/commands/env-check.md) | Check that required environment variables are set |
 | [`config`](docs/commands/config.md) | Inspect configuration |
 | [`version`](docs/commands/version.md) | Print version information |
 | [`completion`](docs/commands/completion.md) | Generate shell completion scripts |
@@ -61,6 +66,11 @@ devkit data base64 -d aGVsbG8=
 devkit file hash release.tar.gz --verify 5891b5b5...
 devkit file large ~ --min-size 500MB
 devkit code todo src
+devkit net port 3000
+devkit net http localhost:8080/health --expect 200
+devkit env doctor
+devkit env check
+devkit file clean            # then: devkit file clean --yes
 ```
 
 ### Global flags

@@ -5,9 +5,9 @@ this repository. Read it fully before making changes.
 
 ## Current state
 
-- **Phase 1 (Foundation) and Phase 2 (Universal Utilities) are
-  implemented.** See [CHANGELOG.md](CHANGELOG.md).
-- Next up: Phase 3, starting with `net port`.
+- **Phases 1 (Foundation), 2 (Universal Utilities) and 3 (Environment
+  Utilities) are implemented.** See [CHANGELOG.md](CHANGELOG.md).
+- Next up: Phase 4, starting with `git summary`.
 
 ## Repository layout
 
@@ -19,8 +19,11 @@ internal/output/     Printer: human vs JSON results, stderr diagnostics, colors,
 internal/clierr/     structured errors and exit codes
 internal/buildinfo/  version metadata (ldflags + debug.BuildInfo)
 internal/data/       logic for `data` commands (uuid, timestamp, jsonfmt, codec)
-internal/file/       logic for `file` commands (hash, large)
+internal/file/       logic for `file` commands (hash, large, clean)
 internal/code/       logic for `code` commands (todo)
+internal/netutil/    logic for `net` commands (port, httpcheck)
+internal/env/        logic for `env` commands (doctor, envcheck)
+internal/dotenv/     parser for .env files
 internal/fsutil/     helpers shared by commands that walk directory trees
 docs/                user documentation, one file per command under docs/commands/
 ```
@@ -38,14 +41,19 @@ docs/                user documentation, one file per command under docs/command
    exact bytes (decoded or binary data) to `a.printer.RawStdout()`. Use
    `a.env.Now` instead of `time.Now` so tests can fix the clock. Use `clierr.Usage` for bad input (exit 2) and
    `clierr.Environment` for missing tools or a broken environment (exit 3).
-4. Use `a.examples(...)` for the `Example` field. Never write the literal
+4. Destructive commands list what they would do and act only with
+   `--yes`/`-y`; mark such flags with `noConfig(...)` so the config file
+   cannot set them. Platform-specific code goes in `_linux.go`,
+   `_windows.go` (or build-tagged) files that return the same types, with
+   parsers kept in untagged files so they are tested on every OS.
+5. Use `a.examples(...)` for the `Example` field. Never write the literal
    program name in help text: it comes from `DEVKIT_COMMAND`.
-5. Use `cmd.Context()` for anything cancelable or slow.
-6. Do not define `PersistentPreRun(E)` on subcommands: it would replace the
+6. Use `cmd.Context()` for anything cancelable or slow.
+7. Do not define `PersistentPreRun(E)` on subcommands: it would replace the
    root hook that loads configuration.
-7. Add tests for the logic package and for the CLI wiring (see
+8. Add tests for the logic package and for the CLI wiring (see
    `internal/cli/cli_test.go` for the in-process harness).
-8. Add `docs/commands/<namespace>-<command>.md` and update the README and
+9. Add `docs/commands/<namespace>-<command>.md` and update the README and
    CHANGELOG.
 
 Checks to run before every commit:
@@ -322,7 +330,7 @@ Prioritize:
 7. `file large` - Find large files.
 8. `code todo` - Find TODO, FIXME, HACK, and XXX comments.
 
-### Phase 3: Environment Utilities
+### Phase 3: Environment Utilities (done)
 
 1. `net port` - Identify processes occupying ports.
 2. `env doctor` - Diagnose development environments.

@@ -165,3 +165,71 @@ func TestFileLargeUnreadable(t *testing.T) {
 		t.Errorf("code=%d stderr=%q", r.code, r.stderr)
 	}
 }
+
+func TestFileClean(t *testing.T) {
+	h := newHarness(t)
+	dir := t.TempDir()
+	writeTestFile(t, filepath.Join(dir, "web", "package.json"), []byte("{}"))
+	writeTestFile(t, filepath.Join(dir, "web", ".next", "a.js"), []byte("12345"))
+	writeTestFile(t, filepath.Join(dir, "web", "node_modules", "x", "index.js"), []byte("1"))
+	writeTestFile(t, filepath.Join(dir, "docs", "build", "index.html"), []byte("keep"))
+	next := filepath.Join(dir, "web", ".next")
+
+	r := h.run("file", "clean", dir)
+	if r.code != 0 || !strings.Contains(r.stdout, next) || !strings.Contains(r.stderr, "Nothing was removed") || strings.Contains(r.stdout, "node_modules") {
+		t.Errorf("preview: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	if _, err := os.Stat(next); err != nil {
+		t.Fatal("preview removed files")
+	}
+	m := decodeJSON(t, h.run("file", "clean", dir, "--json", "--node").stdout)
+	if m["dry_run"] != true || m["planned"] != float64(2) || m["total_size"] != float64(6) {
+		t.Errorf("json preview: %v", m)
+	}
+	if r := h.run("file", "clean", dir, "-y", "--dry-run"); r.code != 0 {
+		t.Errorf("dry run: %d", r.code)
+	}
+	if _, err := os.Stat(next); err != nil {
+		t.Fatal("--dry-run removed files")
+	}
+
+	r = h.run("file", "clean", dir, "--yes")
+	if r.code != 0 || !strings.Contains(r.stderr, "removed 1 item, freed 5 B") {
+		t.Errorf("remove: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	for path, want := range map[string]bool{
+		next: false,
+		filepath.Join(dir, "web", "node_modules"): true,
+		filepath.Join(dir, "docs", "build"):       true,
+	} {
+		if _, err := os.Stat(path); (err == nil) != want {
+			t.Errorf("%s exists=%v, want %v", path, err == nil, want)
+		}
+	}
+	m = decodeJSON(t, h.run("file", "clean", dir, "--node", "-y", "--json").stdout)
+	if m["removed"] != float64(1) || m["dry_run"] != false {
+		t.Errorf("--node: %v", m)
+	}
+
+	if runtime.GOOS != "windows" {
+		if r := h.run("file", "clean", "/"); r.code != clierr.ExitUsage {
+			t.Errorf("root: %d", r.code)
+		}
+	}
+	if r := h.run("file", "clean", h.env["HOME"]); r.code != clierr.ExitUsage {
+		t.Errorf("home: %d %q", r.code, r.stderr)
+	}
+	for _, args := range [][]string{
+		{"file", "clean", dir, "--only", "cobol"},
+		{"file", "clean", dir, "--exclude", "["},
+		{"file", "clean", filepath.Join(dir, "web", "package.json")},
+		{"file", "clean", dir, dir},
+	} {
+		if r := h.run(args...); r.code != clierr.ExitUsage {
+			t.Errorf("%v: exit %d, want 2", args, r.code)
+		}
+	}
+	if r := h.run("file", "clean", filepath.Join(dir, "missing")); r.code != clierr.ExitGeneral {
+		t.Errorf("missing: %d", r.code)
+	}
+}
