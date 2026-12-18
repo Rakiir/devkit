@@ -1,0 +1,7 @@
+# Build output
+/dist/
+/devkit
+/devkit.exe
+*.test
+*.out
+coverage.*
