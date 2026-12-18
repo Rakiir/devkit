@@ -5,8 +5,9 @@ this repository. Read it fully before making changes.
 
 ## Current state
 
-- **Phase 1 (Foundation) is implemented.** See [CHANGELOG.md](CHANGELOG.md).
-- Next up: Phase 2, starting with `data uuid`.
+- **Phase 1 (Foundation) and Phase 2 (Universal Utilities) are
+  implemented.** See [CHANGELOG.md](CHANGELOG.md).
+- Next up: Phase 3, starting with `net port`.
 
 ## Repository layout
 
@@ -17,6 +18,10 @@ internal/config/     config file location, YAML parsing, precedence resolution
 internal/output/     Printer: human vs JSON results, stderr diagnostics, colors, slog logger
 internal/clierr/     structured errors and exit codes
 internal/buildinfo/  version metadata (ldflags + debug.BuildInfo)
+internal/data/       logic for `data` commands (uuid, timestamp, jsonfmt, codec)
+internal/file/       logic for `file` commands (hash, large)
+internal/code/       logic for `code` commands (todo)
+internal/fsutil/     helpers shared by commands that walk directory trees
 docs/                user documentation, one file per command under docs/commands/
 ```
 
@@ -28,7 +33,10 @@ docs/                user documentation, one file per command under docs/command
    so it can reach `a.printer`, `a.name` and `a.examples(...)`. Create the
    namespace with `groupCommand(...)` if it does not exist yet.
 3. Write results through `a.printer.Result(data, humanFunc)`. Return errors;
-   never print them yourself. Use `clierr.Usage` for bad input (exit 2) and
+   never print them yourself. Read a value-or-stdin input with
+   `a.readInput(args, ...)` (it refuses to wait on a terminal), and write
+   exact bytes (decoded or binary data) to `a.printer.RawStdout()`. Use
+   `a.env.Now` instead of `time.Now` so tests can fix the clock. Use `clierr.Usage` for bad input (exit 2) and
    `clierr.Environment` for missing tools or a broken environment (exit 3).
 4. Use `a.examples(...)` for the `Example` field. Never write the literal
    program name in help text: it comes from `DEVKIT_COMMAND`.
@@ -301,7 +309,7 @@ catalog simultaneously.
 - Cross-platform builds.
 - Automated tests.
 
-### Phase 2: Universal Utilities
+### Phase 2: Universal Utilities (done)
 
 Prioritize:
 

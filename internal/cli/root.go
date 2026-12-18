@@ -30,9 +30,11 @@ func (a *app) rootCommand() *cobra.Command {
 Results go to stdout and diagnostics to stderr, so commands compose in
 pipelines. Use --json for machine-readable output.`, a.name),
 		Example: a.examples(
-			"version",
+			"data uuid",
+			"data json response.json",
+			"file hash go.sum",
+			"code todo",
 			"version --json",
-			"config show",
 			"completion bash",
 		),
 		SilenceErrors:     true,
@@ -63,6 +65,9 @@ pipelines. Use --json for machine-readable output.`, a.name),
 	root.AddCommand(
 		a.versionCommand(),
 		a.configCommand(),
+		a.dataCommand(),
+		a.fileCommand(),
+		a.codeCommand(),
 	)
 
 	// Create Cobra's completion command now (instead of lazily) so that an

@@ -27,6 +27,7 @@ type Options struct {
 
 // Printer is the single place commands write output through.
 type Printer struct {
+	raw       io.Writer
 	out       io.Writer
 	err       io.Writer
 	json      bool
@@ -45,6 +46,7 @@ type styles struct {
 // New returns a Printer for the given options.
 func New(o Options) *Printer {
 	p := &Printer{
+		raw:       o.Stdout,
 		out:       colorWriter(o.Stdout, o.Color, o.Environ),
 		err:       colorWriter(o.Stderr, o.Color, o.Environ),
 		json:      o.Output == config.OutputJSON,
@@ -103,8 +105,14 @@ func (p *Printer) Quiet() bool { return p.verbosity == config.VerbosityQuiet }
 // with --verbose, warn level by default and error level with --quiet.
 func (p *Printer) Logger() *slog.Logger { return p.logger }
 
-// Stdout returns the result stream, for commands that stream raw data.
+// Stdout returns the result stream with color handling applied.
 func (p *Printer) Stdout() io.Writer { return p.out }
+
+// RawStdout returns stdout without color processing, for commands that
+// write exact bytes (decoded data, file contents). The color-aware writer
+// from Stdout strips escape sequences when colors are off, which would
+// corrupt such output.
+func (p *Printer) RawStdout() io.Writer { return p.raw }
 
 // Result writes a command's result to stdout: data encoded as JSON in JSON
 // mode, otherwise whatever human writes.

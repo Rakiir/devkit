@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -28,6 +29,8 @@ type harness struct {
 	env   map[string]string
 	extra []*cobra.Command
 	ctx   context.Context
+	stdin string
+	now   time.Time // zero means the real clock
 }
 
 func newHarness(t *testing.T) *harness {
@@ -53,6 +56,10 @@ func (h *harness) writeConfig(content string) string {
 func (h *harness) run(args ...string) result {
 	h.t.Helper()
 	var stdout, stderr bytes.Buffer
+	var now func() time.Time
+	if !h.now.IsZero() {
+		now = func() time.Time { return h.now }
+	}
 	var environ []string
 	for k, v := range h.env {
 		environ = append(environ, k+"="+v)
@@ -63,9 +70,10 @@ func (h *harness) run(args ...string) result {
 		Environ:    environ,
 		GOOS:       runtime.GOOS,
 		Executable: "devkit-bin",
-		Stdin:      strings.NewReader(""),
+		Stdin:      strings.NewReader(h.stdin),
 		Stdout:     &stdout,
 		Stderr:     &stderr,
+		Now:        now,
 	})
 	root := a.rootCommand()
 	root.AddCommand(h.extra...)
@@ -126,6 +134,11 @@ func TestConfiguredNameEverywhere(t *testing.T) {
 	}{
 		{"root help", []string{"--help"}, func(r result) string { return r.stdout }},
 		{"subcommand help", []string{"config", "--help"}, func(r result) string { return r.stdout }},
+		{"data help", []string{"data", "--help"}, func(r result) string { return r.stdout }},
+		{"data json help", []string{"data", "json", "--help"}, func(r result) string { return r.stdout }},
+		{"file help", []string{"file", "--help"}, func(r result) string { return r.stdout }},
+		{"file hash help", []string{"file", "hash", "--help"}, func(r result) string { return r.stdout }},
+		{"code help", []string{"code", "--help"}, func(r result) string { return r.stdout }},
 		{"no args", nil, func(r result) string { return r.stdout }},
 		{"error", []string{"bogus"}, func(r result) string { return r.stderr }},
 		{"version", []string{"version"}, func(r result) string { return r.stdout }},
