@@ -14,8 +14,8 @@ import (
 
 func (a *app) codeCommand() *cobra.Command {
 	cmd := groupCommand("code", "Analyze source code")
-	cmd.Example = a.examples("code todo", "code todo src --tags TODO,FIXME")
-	cmd.AddCommand(a.codeTodoCommand())
+	cmd.Example = a.examples("code todo", "code todo src --tags TODO,FIXME", "code stats", "code dependencies", "code secrets")
+	cmd.AddCommand(a.codeTodoCommand(), a.codeStatsCommand(), a.codeDependenciesCommand(), a.codeSecretsCommand())
 	return cmd
 }
 

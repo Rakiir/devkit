@@ -5,8 +5,8 @@ utilities. It runs on Linux, macOS and Windows as a single binary with no
 runtime to install.
 
 > **Status:** the foundation (global flags, configuration, JSON output, exit
-> codes, shell completions) and the first universal utilities are in place.
-> Environment utilities (`net port`, `env doctor`, ...) are next. See
+> codes, shell completions), universal, environment, Git and project
+> utilities are in place. Docker and other advanced utilities are next. See
 > [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
@@ -25,7 +25,13 @@ cd devkit
 go build -o devkit ./cmd/devkit      # devkit.exe on Windows
 ```
 
-Prebuilt binaries for every platform are attached to each CI run as artifacts.
+Prebuilt binaries for Linux, macOS and Windows (amd64 and arm64) are attached
+to each [release](https://github.com/Rakiir/devkit/releases), with a
+`SHA256SUMS` file to check them against:
+
+```sh
+devkit file hash devkit_0.4.0_linux_amd64.tar.gz --verify <sum from SHA256SUMS>
+```
 
 ## Usage
 
@@ -50,6 +56,12 @@ devkit completion bash     # shell completion script
 | [`file large`](docs/commands/file-large.md) | Find the largest files |
 | [`file clean`](docs/commands/file-clean.md) | Remove build artifacts and caches (previews unless `--yes`) |
 | [`code todo`](docs/commands/code-todo.md) | Find TODO, FIXME, HACK and XXX comments |
+| [`code stats`](docs/commands/code-stats.md) | Count lines of code, comments and blanks per language |
+| [`code dependencies`](docs/commands/code-dependencies.md) | List dependencies declared in project manifests |
+| [`code secrets`](docs/commands/code-secrets.md) | Find credentials committed to source files |
+| [`git summary`](docs/commands/git-summary.md) | Overview of a repository: branch, changes, stashes, recent commits |
+| [`git cleanup`](docs/commands/git-cleanup.md) | Delete merged local branches (previews unless `--yes`) |
+| [`git backup`](docs/commands/git-backup.md) | Save a repository to a single bundle file |
 | [`net port`](docs/commands/net-port.md) | Identify (and optionally stop) processes occupying ports |
 | [`net http`](docs/commands/net-http.md) | Test an HTTP endpoint: status, timings, redirects, TLS |
 | [`env doctor`](docs/commands/env-doctor.md) | Diagnose tools, project versions, PATH, Git and Docker |
@@ -71,6 +83,12 @@ devkit net http localhost:8080/health --expect 200
 devkit env doctor
 devkit env check
 devkit file clean            # then: devkit file clean --yes
+devkit git summary
+devkit git cleanup           # then: devkit git cleanup --yes
+devkit git backup -o ~/backups
+devkit code stats
+devkit code dependencies
+devkit code secrets
 ```
 
 ### Global flags

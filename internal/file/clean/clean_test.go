@@ -210,3 +210,30 @@ func TestGitTracked(t *testing.T) {
 		t.Error("Contains")
 	}
 }
+
+func TestFindAll(t *testing.T) {
+	root := t.TempDir()
+	mk(t, root,
+		"web/package.json", "web/dist/app.js", "web/coverage/lcov.info", "web/out/index.html",
+		"lib/pyproject.toml", "lib/dist/lib.whl",
+		"net/app.csproj", "net/out/app.dll",
+		"site/dist/index.html", // no project file beside it
+		"web/node_modules/x/package.json", "web/node_modules/x/dist/x.js",
+	)
+	plan, err := Find(context.Background(), root, Options{}, noErr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rels(t, root, plan.Targets, StatusPlanned); len(got) != 0 {
+		t.Errorf("without --all: %v", got)
+	}
+	plan, err = Find(context.Background(), root, Options{All: true, Only: []string{"python"}}, noErr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(rels(t, root, plan.Targets, StatusPlanned), " ")
+	want := "output:lib/dist output:net/out output:web/coverage output:web/dist output:web/out"
+	if got != want {
+		t.Errorf("--all:\n got %s\nwant %s", got, want)
+	}
+}

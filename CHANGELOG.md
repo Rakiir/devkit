@@ -8,6 +8,31 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Phase 4 Git and project utilities:
+  - `git summary`: branch and upstream, operation in progress, working
+    tree changes, stashes, branches, tags, remotes (credentials removed)
+    and recent commits.
+  - `git cleanup`: delete local branches merged into the base branch;
+    previews unless `--yes`, with `--gone` for squash-merged branches,
+    `--fetch`, `--keep` and protected names. Prints each commit so a branch
+    can be restored.
+  - `git backup`: save every branch, tag and stash to a verified bundle
+    file, plus a patch of uncommitted changes; never overwrites.
+  - `code stats`: lines of code, comments and blanks per language.
+  - `code dependencies`: dependencies declared in go.mod, package.json,
+    pyproject.toml, requirements files, Pipfile, Cargo.toml, composer.json,
+    Gemfile, pom.xml and .NET projects, with lock file detection.
+  - `code secrets`: find tokens, private keys and hard-coded passwords,
+    masked in the output; exits 1 on findings.
+  - `code stats`, `code dependencies` and `code secrets` honor
+    `.gitignore` inside a Git repository (`--no-ignore` to read
+    everything).
+- `file clean --all` also removes `dist`, `out` and `coverage` folders that
+  sit beside a project file.
+- Release workflow: pushing a `v*` tag publishes a GitHub release with
+  archives for six platforms and a `SHA256SUMS` file.
+- `github.com/BurntSushi/toml` is now a dependency (pyproject.toml,
+  Pipfile and Cargo.toml).
 - Phase 3 environment utilities:
   - `net port`: list the processes listening on ports on Linux (`/proc`),
     Windows (system socket tables) and macOS (`lsof`), with `--kill` to stop

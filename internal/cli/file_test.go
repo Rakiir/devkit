@@ -233,3 +233,29 @@ func TestFileClean(t *testing.T) {
 		t.Errorf("missing: %d", r.code)
 	}
 }
+
+func TestFileCleanAll(t *testing.T) {
+	h := newHarness(t)
+	dir := t.TempDir()
+	writeTestFile(t, filepath.Join(dir, "web", "package.json"), []byte("{}"))
+	writeTestFile(t, filepath.Join(dir, "web", "dist", "app.js"), []byte("123"))
+	writeTestFile(t, filepath.Join(dir, "web", "coverage", "lcov.info"), []byte("1"))
+	writeTestFile(t, filepath.Join(dir, "site", "dist", "index.html"), []byte("keep"))
+
+	if m := decodeJSON(t, h.run("file", "clean", dir, "--json").stdout); m["planned"] != float64(0) {
+		t.Errorf("without --all: %v", m)
+	}
+	r := h.run("file", "clean", dir, "--all", "--yes")
+	if r.code != 0 || !strings.Contains(r.stderr, "removed 2 items") {
+		t.Errorf("--all: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	for path, want := range map[string]bool{
+		filepath.Join(dir, "web", "dist"):     false,
+		filepath.Join(dir, "web", "coverage"): false,
+		filepath.Join(dir, "site", "dist"):    true,
+	} {
+		if _, err := os.Stat(path); (err == nil) != want {
+			t.Errorf("%s exists=%v, want %v", path, err == nil, want)
+		}
+	}
+}

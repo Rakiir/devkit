@@ -282,8 +282,8 @@ type cleanResult struct {
 
 func (a *app) fileCleanCommand() *cobra.Command {
 	var (
-		yes, dryRun, node, venv bool
-		only, exclude           []string
+		yes, dryRun, node, venv, all bool
+		only, exclude                []string
 	)
 	cmd := &cobra.Command{
 		Use:   "clean [dir]",
@@ -307,18 +307,23 @@ belongs to sits beside it:
 
 Dependencies are only removed when asked: --node adds node_modules (beside
 package.json) and --venv adds .venv and venv folders that hold pyvenv.cfg.
+--all adds dist, out and coverage folders beside a project file (%s,
+...). Projects sometimes commit these, so they are off by default; folders
+holding tracked files are still skipped. --all does not imply --node or
+--venv.
 
 Safety: symbolic links and junctions are never followed or removed, .git is
 never entered, nothing outside the directory is touched, and inside a Git
 repository any folder holding tracked files is skipped. The filesystem root
 and your home directory are refused. --yes cannot be set in the config file.
 
-Kinds for --only: %s.`, strings.Join(clean.DefaultKinds(), ", ")),
+Kinds for --only: %s.`, strings.Join(clean.ProjectFiles[:6], ", "), strings.Join(clean.DefaultKinds(), ", ")),
 		Example: a.examples(
 			"file clean                      # show what would be removed",
 			"file clean --yes",
 			"file clean ~/src/app --only python,rust -y",
 			"file clean --node --venv        # include dependencies",
+			"file clean --all                # include dist, out and coverage",
 			"file clean --exclude vendored --json",
 		),
 		Args: cobra.MaximumNArgs(1),
@@ -344,7 +349,7 @@ Kinds for --only: %s.`, strings.Join(clean.DefaultKinds(), ", ")),
 				return clierr.Usage("%s", err)
 			}
 			log := a.printer.Logger()
-			plan, err := clean.Find(cmd.Context(), root, clean.Options{Only: only, Node: node, Venv: venv, Exclude: exclude, Tracked: clean.GitTracked},
+			plan, err := clean.Find(cmd.Context(), root, clean.Options{Only: only, Node: node, Venv: venv, All: all, Exclude: exclude, Tracked: clean.GitTracked},
 				func(path string, err error) { log.Debug("skipped", "path", path, "error", err.Error()) })
 			if err != nil {
 				return fileError(err)
@@ -401,6 +406,7 @@ Kinds for --only: %s.`, strings.Join(clean.DefaultKinds(), ", ")),
 	f.StringSliceVar(&only, "only", nil, "limit to these kinds: "+strings.Join(clean.DefaultKinds(), ", "))
 	f.BoolVar(&node, "node", false, "also remove node_modules folders")
 	f.BoolVar(&venv, "venv", false, "also remove Python virtual environments (.venv, venv)")
+	f.BoolVar(&all, "all", false, "also remove dist, out and coverage folders beside a project file")
 	f.StringSliceVar(&exclude, "exclude", nil, "never remove or enter files and folders whose name matches these globs")
 	noConfig(f, "yes")
 	return cmd
