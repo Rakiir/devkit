@@ -79,7 +79,9 @@ func DefaultPath(goos string, getenv func(string) string) (string, error) {
 		}
 		return filepath.Join(appData, "devkit", "config.yaml"), nil
 	}
-	if xdg := getenv("XDG_CONFIG_HOME"); xdg != "" && filepath.IsAbs(xdg) {
+	// The XDG spec says relative values must be ignored. goos is not the
+	// host OS in tests, so check for a Unix absolute path directly.
+	if xdg := getenv("XDG_CONFIG_HOME"); strings.HasPrefix(xdg, "/") {
 		return filepath.Join(xdg, "devkit", "config.yaml"), nil
 	}
 	home := getenv("HOME")
