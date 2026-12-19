@@ -68,6 +68,8 @@ pipelines. Use --json for machine-readable output.`, a.name),
 		a.dataCommand(),
 		a.fileCommand(),
 		a.codeCommand(),
+		a.netCommand(),
+		a.envCommand(),
 	)
 
 	// Create Cobra's completion command now (instead of lazily) so that an
@@ -184,12 +186,27 @@ func (a *app) applyCommandDefaults(cmd *cobra.Command) error {
 		if cmd.Flags().Changed(name) {
 			continue
 		}
+		if _, ok := f.Annotations[annotationNoConfig]; ok {
+			a.printer.Warnf("config: --%s of %q can only be given on the command line; ignoring it", name, key)
+			continue
+		}
 		if err := f.Value.Set(configValue(raw)); err != nil {
 			return clierr.Config(err, "config: invalid value for %s --%s", key, name)
 		}
 		a.printer.Logger().Debug("flag default from config", "command", key, "flag", name)
 	}
 	return nil
+}
+
+// annotationNoConfig marks flags that express explicit intent (such as
+// --yes on a command that deletes files), which a config file must not set.
+const annotationNoConfig = "devkit_no_config"
+
+// noConfig marks flags that cannot be given defaults in the config file.
+func noConfig(fs *pflag.FlagSet, names ...string) {
+	for _, n := range names {
+		_ = fs.SetAnnotation(n, annotationNoConfig, []string{"true"})
+	}
 }
 
 func configValue(v any) string {

@@ -31,6 +31,7 @@ type harness struct {
 	ctx   context.Context
 	stdin string
 	now   time.Time // zero means the real clock
+	setup func(a *app)
 }
 
 func newHarness(t *testing.T) *harness {
@@ -75,6 +76,9 @@ func (h *harness) run(args ...string) result {
 		Stderr:     &stderr,
 		Now:        now,
 	})
+	if h.setup != nil {
+		h.setup(a)
+	}
 	root := a.rootCommand()
 	root.AddCommand(h.extra...)
 	code := a.execute(h.ctx, root, args)
@@ -139,6 +143,13 @@ func TestConfiguredNameEverywhere(t *testing.T) {
 		{"file help", []string{"file", "--help"}, func(r result) string { return r.stdout }},
 		{"file hash help", []string{"file", "hash", "--help"}, func(r result) string { return r.stdout }},
 		{"code help", []string{"code", "--help"}, func(r result) string { return r.stdout }},
+		{"net help", []string{"net", "--help"}, func(r result) string { return r.stdout }},
+		{"net port help", []string{"net", "port", "--help"}, func(r result) string { return r.stdout }},
+		{"net http help", []string{"net", "http", "--help"}, func(r result) string { return r.stdout }},
+		{"env help", []string{"env", "--help"}, func(r result) string { return r.stdout }},
+		{"env doctor help", []string{"env", "doctor", "--help"}, func(r result) string { return r.stdout }},
+		{"env check help", []string{"env", "check", "--help"}, func(r result) string { return r.stdout }},
+		{"file clean help", []string{"file", "clean", "--help"}, func(r result) string { return r.stdout }},
 		{"no args", nil, func(r result) string { return r.stdout }},
 		{"error", []string{"bogus"}, func(r result) string { return r.stderr }},
 		{"version", []string{"version"}, func(r result) string { return r.stdout }},

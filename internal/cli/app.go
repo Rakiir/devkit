@@ -16,6 +16,7 @@ import (
 
 	"github.com/Rakiir/devkit/internal/clierr"
 	"github.com/Rakiir/devkit/internal/config"
+	"github.com/Rakiir/devkit/internal/env/doctor"
 	"github.com/Rakiir/devkit/internal/output"
 )
 
@@ -69,6 +70,8 @@ type app struct {
 	configFile  config.File
 	settings    config.Settings
 	printer     *output.Printer
+
+	doctorSystem *doctor.System // replaces the real machine in env doctor tests
 }
 
 // Run executes the command line in env and returns the process exit code.

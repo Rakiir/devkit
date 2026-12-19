@@ -3,7 +3,9 @@
 package fsutil
 
 import (
+	"context"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 )
@@ -41,4 +43,24 @@ func MatchAny(name string, patterns []string) bool {
 		}
 	}
 	return false
+}
+
+// TreeSize returns the total size and number of regular files under path
+// (or of path itself when it is a file). Links are not followed. Entries
+// that cannot be read are left out of the totals.
+func TreeSize(ctx context.Context, path string) (size int64, files int, err error) {
+	err = filepath.WalkDir(path, func(_ string, d fs.DirEntry, err error) error {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		if err != nil || !d.Type().IsRegular() {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			size += info.Size()
+			files++
+		}
+		return nil
+	})
+	return size, files, err
 }
