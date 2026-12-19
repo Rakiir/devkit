@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Rakiir/devkit/internal/env/pathenv"
 )
 
 // Statuses.
@@ -341,37 +343,21 @@ func goWillSwitch(sys System, installed Version) bool {
 // --- PATH ---
 
 func pathChecks(sys System) []Check {
-	sep := ":"
-	if sys.GOOS == "windows" {
-		sep = ";"
-	}
-	raw := sys.Getenv("PATH")
-	if raw == "" {
+	entries := pathenv.Inspect(sys.Getenv("PATH"), pathenv.Real(sys.GOOS))
+	if len(entries) == 0 {
 		return []Check{{ID: "path.empty", Group: GroupPath, Status: Fail, Message: "PATH is empty"}}
 	}
-	entries := strings.Split(raw, sep)
-	seen := map[string]bool{}
 	var checks []Check
 	for _, e := range entries {
-		if strings.TrimSpace(e) == "" {
+		switch e.Status {
+		case pathenv.Empty:
 			checks = append(checks, Check{ID: "path.empty_entry", Group: GroupPath, Status: Warn, Message: "PATH has an empty entry (it means the current directory on Unix)"})
-			continue
-		}
-		key := filepath.Clean(e)
-		if sys.GOOS == "windows" {
-			key = strings.ToLower(strings.TrimRight(key, `\`))
-		}
-		if seen[key] {
-			checks = append(checks, Check{ID: "path.duplicate", Group: GroupPath, Status: Warn, Message: "PATH entry appears more than once", Path: e})
-			continue
-		}
-		seen[key] = true
-		fi, err := os.Stat(e)
-		switch {
-		case err != nil:
-			checks = append(checks, Check{ID: "path.missing", Group: GroupPath, Status: Warn, Message: "PATH entry does not exist", Path: e})
-		case !fi.IsDir():
-			checks = append(checks, Check{ID: "path.not_dir", Group: GroupPath, Status: Warn, Message: "PATH entry is not a directory", Path: e})
+		case pathenv.Duplicate:
+			checks = append(checks, Check{ID: "path.duplicate", Group: GroupPath, Status: Warn, Message: "PATH entry appears more than once", Path: e.Dir})
+		case pathenv.Missing:
+			checks = append(checks, Check{ID: "path.missing", Group: GroupPath, Status: Warn, Message: "PATH entry does not exist", Path: e.Dir})
+		case pathenv.NotDir:
+			checks = append(checks, Check{ID: "path.not_dir", Group: GroupPath, Status: Warn, Message: "PATH entry is not a directory", Path: e.Dir})
 		}
 	}
 	if len(checks) == 0 {

@@ -10,12 +10,13 @@ import (
 
 	"github.com/Rakiir/devkit/internal/clierr"
 	"github.com/Rakiir/devkit/internal/code/todo"
+	"github.com/Rakiir/devkit/internal/srcfiles"
 )
 
 func (a *app) codeCommand() *cobra.Command {
 	cmd := groupCommand("code", "Analyze source code")
-	cmd.Example = a.examples("code todo", "code todo src --tags TODO,FIXME", "code stats", "code dependencies", "code secrets")
-	cmd.AddCommand(a.codeTodoCommand(), a.codeStatsCommand(), a.codeDependenciesCommand(), a.codeSecretsCommand())
+	cmd.Example = a.examples("code todo", "code todo src --tags TODO,FIXME", "code stats", "code dependencies", "code secrets", "code licenses")
+	cmd.AddCommand(a.codeTodoCommand(), a.codeStatsCommand(), a.codeDependenciesCommand(), a.codeSecretsCommand(), a.codeLicensesCommand())
 	return cmd
 }
 
@@ -27,7 +28,10 @@ type todoResult struct {
 }
 
 func (a *app) codeTodoCommand() *cobra.Command {
-	var tags, exclude []string
+	var (
+		tags []string
+		src  sourceFlags
+	)
 	cmd := &cobra.Command{
 		Use:   "todo [path...]",
 		Short: "Find TODO, FIXME, HACK and XXX comments",
@@ -39,34 +43,35 @@ terminals can link to. A summary goes to stderr.
 
 Markers are case-sensitive whole words and must be in a comment: after
 //, /*, #, --, <!--, {- or (* on the same line, or on a line starting with
-*, ;, %%, REM or ::. "TODO(name):" records name as the author.
+*, ;, %%, REM or ::. "TODO(name):" records name as the author. Binary
+files are skipped.
 
-Binary files are skipped, as are the directories %s.
---exclude adds glob patterns matched against file and directory names.
-.gitignore files are not read.`, strings.Join(todo.DefaultSkipDirs, ", ")),
+`+sourceHelp, strings.Join(srcfiles.SkipDirs, ", ")),
 		Example: a.examples(
 			"code todo",
 			"code todo src tests",
 			"code todo --tags TODO,FIXME,BUG",
 			"code todo --exclude vendor,'*.min.js'",
+			"code todo --no-ignore          # include .gitignored files",
 			"code todo --json",
 		),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) == 0 {
-				args = []string{"."}
+			if _, err := todo.NewMatcher(tags); err != nil {
+				return clierr.Usage("%s", err)
+			}
+			files, err := a.listSources(cmd, args, src)
+			if err != nil {
+				return err
 			}
 			log := a.printer.Logger()
-			found, err := todo.Scan(cmd.Context(), args, todo.Options{Tags: tags, Exclude: exclude},
+			found, err := todo.ScanFiles(cmd.Context(), files.Files, todo.Options{Tags: tags},
 				func(path string, err error) { log.Debug("skipped", "path", path, "error", err.Error()) })
 			if err != nil {
-				msg := err.Error()
-				if strings.HasPrefix(msg, "invalid tag") || strings.HasPrefix(msg, "invalid exclude") {
-					return clierr.Usage("%s", msg)
-				}
-				return fileError(err)
+				return err
 			}
-			a.warnSkipped(found.Skipped)
-			res := todoResult{Items: found.Items, Counts: todo.Counts(found.Items), FilesScanned: found.FilesScanned, Skipped: found.Skipped}
+			skipped := found.Skipped + files.Skipped
+			a.warnSkipped(skipped)
+			res := todoResult{Items: found.Items, Counts: todo.Counts(found.Items), FilesScanned: found.FilesScanned, Skipped: skipped}
 			if res.Items == nil {
 				res.Items = []todo.Item{}
 			}
@@ -87,7 +92,7 @@ Binary files are skipped, as are the directories %s.
 	}
 	f := cmd.Flags()
 	f.StringSliceVar(&tags, "tags", todo.DefaultTags, "markers to search for")
-	f.StringSliceVar(&exclude, "exclude", nil, "skip files and directories whose name matches these globs")
+	src.register(f)
 	return cmd
 }
 

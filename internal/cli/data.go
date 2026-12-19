@@ -24,13 +24,19 @@ func (a *app) dataCommand() *cobra.Command {
 		"data uuid",
 		"data timestamp 1700000000",
 		"data json config.json",
+		"data yaml config.yaml --to-json",
+		"data xml pom.xml",
 		"data base64 hello",
 		`data url "a b&c"`,
+		"data jwt < token.txt",
 	)
 	cmd.AddCommand(
 		a.dataUUIDCommand(),
 		a.dataTimestampCommand(),
 		a.dataJSONCommand(),
+		a.dataYAMLCommand(),
+		a.dataXMLCommand(),
+		a.dataJWTCommand(),
 		a.dataBase64Command(),
 		a.dataURLCommand(),
 	)

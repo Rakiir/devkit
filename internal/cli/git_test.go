@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/Rakiir/devkit/internal/clierr"
 	"github.com/Rakiir/devkit/internal/git/gittest"
+	"github.com/Rakiir/devkit/internal/tui/picker"
 )
 
 func TestGitSummary(t *testing.T) {
@@ -40,7 +42,7 @@ func TestGitSummary(t *testing.T) {
 
 func TestGitMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	for _, cmd := range []string{"summary", "cleanup", "backup"} {
+	for _, cmd := range []string{"summary", "cleanup", "backup", "changelog", "worktree"} {
 		if r := newHarness(t).run("git", cmd); r.code != clierr.ExitEnvironment {
 			t.Errorf("%s without git: %d %q", cmd, r.code, r.stderr)
 		}
@@ -116,5 +118,37 @@ func TestGitBackup(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(out, "b.patch")); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestGitCleanupInteractive(t *testing.T) {
+	dir := gittest.Init(t)
+	for _, b := range []string{"one", "two"} {
+		gittest.Git(t, dir, "checkout", "-q", "-b", b)
+		gittest.Commit(t, dir, b+".txt", b, b)
+		gittest.Git(t, dir, "checkout", "-q", "main")
+		gittest.Git(t, dir, "merge", "-q", "--no-ff", "-m", "Merge "+b, b)
+	}
+	h := newHarness(t)
+	if r := h.run("git", "cleanup", dir, "-i"); r.code != clierr.ExitUsage {
+		t.Errorf("-i without a terminal: %d", r.code)
+	}
+	yes := true
+	h.setup = func(a *app) {
+		a.interactive = &yes
+		a.pick = func(_ context.Context, items []picker.Item, opts picker.Options) ([]int, error) {
+			if len(items) != 2 || len(opts.Selected) != 2 || !opts.Multi {
+				t.Errorf("picker: %+v %+v", items, opts)
+			}
+			return []int{1}, nil // only "two"
+		}
+	}
+	r := h.run("git", "cleanup", dir, "-i")
+	if r.code != 0 || !strings.Contains(r.stdout, "not chosen") {
+		t.Errorf("interactive: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	left := gittest.Git(t, dir, "branch", "--list", "one", "two")
+	if !strings.Contains(left, "one") || strings.Contains(left, "two") {
+		t.Errorf("branches left: %q", left)
 	}
 }

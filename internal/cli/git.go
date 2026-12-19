@@ -12,16 +12,18 @@ import (
 	"github.com/Rakiir/devkit/internal/clierr"
 	"github.com/Rakiir/devkit/internal/file/large"
 	"github.com/Rakiir/devkit/internal/git/backup"
+	"github.com/Rakiir/devkit/internal/git/changelog"
 	"github.com/Rakiir/devkit/internal/git/cleanup"
 	"github.com/Rakiir/devkit/internal/git/repo"
 	"github.com/Rakiir/devkit/internal/git/summary"
 	"github.com/Rakiir/devkit/internal/output"
+	"github.com/Rakiir/devkit/internal/tui/picker"
 )
 
 func (a *app) gitCommand() *cobra.Command {
 	cmd := groupCommand("git", "Work with Git repositories")
-	cmd.Example = a.examples("git summary", "git cleanup", "git backup")
-	cmd.AddCommand(a.gitSummaryCommand(), a.gitCleanupCommand(), a.gitBackupCommand())
+	cmd.Example = a.examples("git summary", "git cleanup", "git backup", "git changelog", "git worktree")
+	cmd.AddCommand(a.gitSummaryCommand(), a.gitCleanupCommand(), a.gitBackupCommand(), a.gitChangelogCommand(), a.gitWorktreeCommand())
 	return cmd
 }
 
@@ -29,10 +31,11 @@ func (a *app) gitCommand() *cobra.Command {
 func gitError(err error) error {
 	var notRepo *repo.NotRepoError
 	var base *cleanup.BaseError
+	var ref *changelog.RefError
 	switch {
 	case errors.Is(err, repo.ErrNoGit):
 		return clierr.Environment(nil, "%s", err)
-	case errors.As(err, &notRepo), errors.As(err, &base):
+	case errors.As(err, &notRepo), errors.As(err, &base), errors.As(err, &ref):
 		return clierr.Usage("%s", err)
 	}
 	return fileError(err)
@@ -218,6 +221,7 @@ func (a *app) gitCleanupCommand() *cobra.Command {
 		base        string
 		keep        []string
 		gone, fetch bool
+		interactive bool
 		yes, dryRun bool
 	)
 	cmd := &cobra.Command{
@@ -240,6 +244,9 @@ squash-merged or rebased pull request, but it can lose work: check the
 preview. --fetch runs "git fetch --all --prune" first so that list is
 current.
 
+With --interactive (-i) you choose the branches in a list (all candidates
+start selected); pressing enter deletes the ones you chose.
+
 Never deleted: the base, the current branch, branches checked out in
 another worktree, branches with no commits of their own, and branches
 matching %s or a --keep pattern. Remote branches are never deleted. --yes
@@ -248,12 +255,16 @@ cannot be set in the config file.`, strings.Join(cleanup.DefaultKeep, ", ")),
 			"git cleanup                  # show what would be deleted",
 			"git cleanup --yes",
 			"git cleanup --fetch --gone   # include squash-merged branches",
+			"git cleanup -i               # choose in a list",
 			"git cleanup --base develop --keep 'hotfix/*'",
 		),
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cleanup.ValidateKeep(keep); err != nil {
 				return clierr.Usage("--keep: %s", err)
+			}
+			if interactive && !a.canPrompt() {
+				return clierr.Usage("--interactive needs a terminal (and no --json)")
 			}
 			r, err := a.openRepo(cmd, args)
 			if err != nil {
@@ -271,6 +282,12 @@ cannot be set in the config file.`, strings.Join(cleanup.DefaultKeep, ", ")),
 				return gitError(err)
 			}
 			really := yes && !dryRun
+			if interactive {
+				if err := a.chooseBranches(cmd, &plan); err != nil {
+					return err
+				}
+				really = !dryRun
+			}
 			res := gitCleanupResult{Plan: plan, DryRun: !really}
 			for i := range res.Branches {
 				b := &res.Branches[i]
@@ -310,13 +327,53 @@ cannot be set in the config file.`, strings.Join(cleanup.DefaultKeep, ", ")),
 	}
 	f := cmd.Flags()
 	f.BoolVarP(&yes, "yes", "y", false, "really delete the branches (without it, only list them)")
-	f.BoolVar(&dryRun, "dry-run", false, "only list what would be deleted, even with --yes")
+	f.BoolVar(&dryRun, "dry-run", false, "only list what would be deleted, even with --yes or -i")
+	f.BoolVarP(&interactive, "interactive", "i", false, "choose the branches to delete in a list")
 	f.StringVar(&base, "base", "", "branch the others are merged into (default: detected)")
 	f.StringSliceVar(&keep, "keep", nil, "never delete branches matching these glob patterns")
 	f.BoolVar(&gone, "gone", false, "also delete branches whose upstream is gone, even if not merged")
 	f.BoolVar(&fetch, "fetch", false, `run "git fetch --all --prune" first`)
 	noConfig(f, "yes")
 	return cmd
+}
+
+// chooseBranches lets the user pick among the planned branches; the
+// others are marked skipped.
+func (a *app) chooseBranches(cmd *cobra.Command, plan *cleanup.Plan) error {
+	var planned []int
+	for i, b := range plan.Branches {
+		if b.Status == cleanup.StatusPlanned {
+			planned = append(planned, i)
+		}
+	}
+	if len(planned) == 0 {
+		return nil
+	}
+	items := make([]picker.Item, len(planned))
+	all := make([]int, len(planned))
+	for i, bi := range planned {
+		b := plan.Branches[bi]
+		detail := b.Reason + "  " + shortHash(b.Commit)
+		if b.Note != "" {
+			detail += "  " + b.Note
+		}
+		items[i] = picker.Item{Label: b.Name, Detail: detail}
+		all[i] = i
+	}
+	idx, err := a.choose(cmd.Context(), items, picker.Options{Title: "Delete branches", Multi: true, Selected: all})
+	if err != nil {
+		return err
+	}
+	chosen := map[int]bool{}
+	for _, i := range idx {
+		chosen[planned[i]] = true
+	}
+	for _, bi := range planned {
+		if !chosen[bi] {
+			plan.Branches[bi].Status, plan.Branches[bi].Note = cleanup.StatusSkipped, "not chosen"
+		}
+	}
+	return nil
 }
 
 func (a *app) writeGitCleanup(w io.Writer, res gitCleanupResult) error {

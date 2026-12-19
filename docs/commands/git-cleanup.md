@@ -11,7 +11,9 @@ devkit git cleanup [dir] [flags]
 Lists the local branches of the repository that contains the directory
 (default: the current one) that are merged into the base branch. **Nothing is
 deleted without `--yes`** (or `-y`): run the command once to see the list,
-then again with `--yes` to delete. Needs `git` on `PATH`.
+then again with `--yes` to delete. With `--interactive` (`-i`) you choose
+the branches in a list instead (all start selected), and pressing enter
+deletes the ones you chose. Needs `git` on `PATH`.
 
 ## Examples
 
@@ -19,6 +21,7 @@ then again with `--yes` to delete. Needs `git` on `PATH`.
 devkit git cleanup                   # preview
 devkit git cleanup --yes             # delete
 devkit git cleanup --fetch --gone    # include squash-merged branches
+devkit git cleanup -i                # choose in a list
 devkit git cleanup --base develop --keep 'hotfix/*'
 devkit git cleanup --json
 ```
@@ -28,7 +31,8 @@ devkit git cleanup --json
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-y, --yes` | off | Really delete. Cannot be set in the config file |
-| `--dry-run` | off | Only list, even with `--yes` |
+| `--dry-run` | off | Only list, even with `--yes` or `-i` |
+| `-i, --interactive` | off | Choose the branches to delete in a list (needs a terminal) |
 | `--base` | detected | The branch others are merged into |
 | `--keep` | | Glob patterns of branches never deleted (`*` does not cross `/`) |
 | `--gone` | off | Also delete branches whose upstream branch was deleted, even if not merged |
@@ -111,7 +115,7 @@ With `--json`:
 | --- | --- |
 | 0 | The preview was shown, or every branch was deleted |
 | 1 | A branch could not be deleted, `git fetch` failed, or the directory does not exist |
-| 2 | Not a Git repository, no commits yet, a missing or undetectable base, or a bad `--keep` pattern |
+| 2 | Not a Git repository, no commits yet, a missing or undetectable base, a bad `--keep` pattern, or `-i` without a terminal |
 | 3 | `git` is not installed |
 
 ## Platform notes
