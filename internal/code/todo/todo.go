@@ -10,20 +10,13 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/Rakiir/devkit/internal/fsutil"
 )
 
 // DefaultTags are the markers searched for when none are given.
 var DefaultTags = []string{"TODO", "FIXME", "HACK", "XXX"}
-
-// DefaultSkipDirs are directory names never descended into: version
-// control metadata and installed JavaScript dependencies.
-var DefaultSkipDirs = []string{".git", ".hg", ".svn", "node_modules"}
 
 // maxLine is the longest line scanned. Longer lines (usually minified or
 // generated files) end the scan of that file with a reported error.
@@ -45,8 +38,7 @@ type Item struct {
 
 // Options control a scan.
 type Options struct {
-	Tags    []string // markers to find; DefaultTags when empty
-	Exclude []string // glob patterns matched against file and directory names
+	Tags []string // markers to find; DefaultTags when empty
 }
 
 // Result is the outcome of Scan.
@@ -171,64 +163,34 @@ func (m *Matcher) ScanReader(r io.Reader, path string) ([]Item, error) {
 	return items, nil
 }
 
-// Scan walks each root (a file or directory) and returns the markers found
-// in text files. Binary files and DefaultSkipDirs are skipped. Unreadable
-// entries are passed to onError and skipped; a root that does not exist is
-// returned as an error.
-func Scan(ctx context.Context, roots []string, opts Options, onError func(path string, err error)) (Result, error) {
+// ScanFiles returns the markers found in files, which the caller lists
+// (see package srcfiles). Binary files are skipped silently; files that
+// cannot be read go to onError and count as skipped.
+func ScanFiles(ctx context.Context, files []string, opts Options, onError func(path string, err error)) (Result, error) {
 	m, err := NewMatcher(opts.Tags)
 	if err != nil {
 		return Result{}, err
 	}
-	if err := fsutil.ValidatePatterns(opts.Exclude); err != nil {
-		return Result{}, err
-	}
-	for _, root := range roots {
-		if _, err := os.Stat(root); err != nil {
-			return Result{}, err
-		}
-	}
 	var res Result
-	for _, root := range roots {
-		root = fsutil.WalkRoot(root)
-		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return ctxErr
-			}
-			if err != nil {
-				res.Skipped++
-				onError(path, err)
-				return nil
-			}
-			if path != root && skip(d, opts.Exclude) {
-				if d.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if !d.Type().IsRegular() {
-				return nil
-			}
-			items, err := m.scanFile(path)
-			var pathErr *fs.PathError
-			switch {
-			case errors.Is(err, ErrBinary):
-				return nil
-			case errors.As(err, &pathErr): // could not open or read the file
-				res.Skipped++
-				onError(path, err)
-				return nil
-			case err != nil: // partly scanned
-				res.Skipped++
-				onError(path, err)
-			}
-			res.FilesScanned++
-			res.Items = append(res.Items, items...)
-			return nil
-		})
-		if err != nil {
+	for _, path := range files {
+		if err := ctx.Err(); err != nil {
 			return Result{}, err
 		}
+		items, err := m.scanFile(path)
+		var pathErr *fs.PathError
+		switch {
+		case errors.Is(err, ErrBinary):
+			continue
+		case errors.As(err, &pathErr): // could not open or read the file
+			res.Skipped++
+			onError(path, err)
+			continue
+		case err != nil: // partly scanned
+			res.Skipped++
+			onError(path, err)
+		}
+		res.FilesScanned++
+		res.Items = append(res.Items, items...)
 	}
 	return res, nil
 }
@@ -240,18 +202,6 @@ func (m *Matcher) scanFile(path string) ([]Item, error) {
 	}
 	defer f.Close()
 	return m.ScanReader(f, path)
-}
-
-func skip(d fs.DirEntry, exclude []string) bool {
-	name := d.Name()
-	if d.IsDir() {
-		for _, s := range DefaultSkipDirs {
-			if name == s {
-				return true
-			}
-		}
-	}
-	return fsutil.MatchAny(name, exclude)
 }
 
 // Counts returns the number of items per tag.

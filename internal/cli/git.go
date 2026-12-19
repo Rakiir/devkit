@@ -12,6 +12,7 @@ import (
 	"github.com/Rakiir/devkit/internal/clierr"
 	"github.com/Rakiir/devkit/internal/file/large"
 	"github.com/Rakiir/devkit/internal/git/backup"
+	"github.com/Rakiir/devkit/internal/git/changelog"
 	"github.com/Rakiir/devkit/internal/git/cleanup"
 	"github.com/Rakiir/devkit/internal/git/repo"
 	"github.com/Rakiir/devkit/internal/git/summary"
@@ -21,8 +22,8 @@ import (
 
 func (a *app) gitCommand() *cobra.Command {
 	cmd := groupCommand("git", "Work with Git repositories")
-	cmd.Example = a.examples("git summary", "git cleanup", "git backup")
-	cmd.AddCommand(a.gitSummaryCommand(), a.gitCleanupCommand(), a.gitBackupCommand())
+	cmd.Example = a.examples("git summary", "git cleanup", "git backup", "git changelog", "git worktree")
+	cmd.AddCommand(a.gitSummaryCommand(), a.gitCleanupCommand(), a.gitBackupCommand(), a.gitChangelogCommand(), a.gitWorktreeCommand())
 	return cmd
 }
 
@@ -30,10 +31,11 @@ func (a *app) gitCommand() *cobra.Command {
 func gitError(err error) error {
 	var notRepo *repo.NotRepoError
 	var base *cleanup.BaseError
+	var ref *changelog.RefError
 	switch {
 	case errors.Is(err, repo.ErrNoGit):
 		return clierr.Environment(nil, "%s", err)
-	case errors.As(err, &notRepo), errors.As(err, &base):
+	case errors.As(err, &notRepo), errors.As(err, &base), errors.As(err, &ref):
 		return clierr.Usage("%s", err)
 	}
 	return fileError(err)

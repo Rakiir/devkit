@@ -108,17 +108,15 @@ func write(t *testing.T, path, content string) {
 	}
 }
 
-func TestScan(t *testing.T) {
+func TestScanFiles(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "main.go"), "// TODO: main\n")
 	write(t, filepath.Join(root, "pkg", "a.py"), "x = 1\n# FIXME(bob): a\n# HACK: b\n")
-	write(t, filepath.Join(root, "node_modules", "dep.js"), "// TODO: dependency\n")
-	write(t, filepath.Join(root, ".git", "HEAD"), "# TODO: git\n")
 	write(t, filepath.Join(root, "logo.png"), "\x89PNG\x00// TODO\n")
-	write(t, filepath.Join(root, "gen", "z.go"), "// TODO: generated\n")
+	files := []string{filepath.Join(root, "main.go"), filepath.Join(root, "pkg", "a.py"), filepath.Join(root, "logo.png")}
 
 	noErr := func(p string, err error) { t.Errorf("unexpected error %s: %v", p, err) }
-	res, err := Scan(context.Background(), []string{root}, Options{Exclude: []string{"gen"}}, noErr)
+	res, err := ScanFiles(context.Background(), files, Options{}, noErr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,39 +130,32 @@ func TestScan(t *testing.T) {
 		t.Errorf("got %v, want %s", got, want)
 	}
 	if res.FilesScanned != 2 {
-		t.Errorf("FilesScanned = %d, want 2", res.FilesScanned)
+		t.Errorf("FilesScanned = %d, want 2 (the binary file is skipped)", res.FilesScanned)
 	}
 	c := Counts(res.Items)
 	if c["TODO"] != 1 || c["FIXME"] != 1 || c["HACK"] != 1 {
 		t.Errorf("Counts = %v", c)
 	}
-
-	// A file root is scanned directly.
-	res, err = Scan(context.Background(), []string{filepath.Join(root, "main.go")}, Options{}, noErr)
-	if err != nil || len(res.Items) != 1 {
-		t.Errorf("file root: %+v %v", res, err)
-	}
 }
 
-func TestScanErrors(t *testing.T) {
+func TestScanFilesErrors(t *testing.T) {
+	var reported int
+	res, err := ScanFiles(context.Background(), []string{filepath.Join(t.TempDir(), "missing")}, Options{}, func(string, error) { reported++ })
+	if err != nil || reported != 1 || res.Skipped != 1 {
+		t.Errorf("missing file: %+v %v %d", res, err, reported)
+	}
 	noErr := func(string, error) {}
-	if _, err := Scan(context.Background(), []string{filepath.Join(t.TempDir(), "missing")}, Options{}, noErr); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("missing root: %v", err)
-	}
-	if _, err := Scan(context.Background(), []string{t.TempDir()}, Options{Exclude: []string{"["}}, noErr); err == nil {
-		t.Error("bad pattern should fail")
-	}
-	if _, err := Scan(context.Background(), []string{t.TempDir()}, Options{Tags: []string{"bad tag"}}, noErr); err == nil {
+	if _, err := ScanFiles(context.Background(), nil, Options{Tags: []string{"bad tag"}}, noErr); err == nil {
 		t.Error("bad tag should fail")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Scan(ctx, []string{t.TempDir()}, Options{}, noErr); !errors.Is(err, context.Canceled) {
+	if _, err := ScanFiles(ctx, []string{"x"}, Options{}, noErr); !errors.Is(err, context.Canceled) {
 		t.Errorf("canceled: %v", err)
 	}
 }
 
-func TestScanUnreadableFile(t *testing.T) {
+func TestScanFilesUnreadable(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("file permissions not enforced")
 	}
@@ -175,7 +166,7 @@ func TestScanUnreadableFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	var reported int
-	res, err := Scan(context.Background(), []string{root}, Options{}, func(string, error) { reported++ })
+	res, err := ScanFiles(context.Background(), []string{path}, Options{}, func(string, error) { reported++ })
 	if err != nil || reported != 1 || res.Skipped != 1 {
 		t.Errorf("res=%+v err=%v reported=%d", res, err, reported)
 	}

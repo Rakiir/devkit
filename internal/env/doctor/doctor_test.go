@@ -177,3 +177,31 @@ func TestRealSystemFindsGo(t *testing.T) {
 		t.Errorf("go: %+v, runtime %s", c, runtime.Version())
 	}
 }
+
+func TestVersions(t *testing.T) {
+	f := fakeSys{
+		paths: map[string]string{"go": "/usr/bin/go", "node": "/usr/bin/node", "pip3": "/usr/bin/pip3", "mytool": "/opt/mytool", "broken": "/bin/broken"},
+		outputs: map[string]string{
+			"go version":       "go version go1.26.0 linux/amd64",
+			"node --version":   "v22.3.0",
+			"pip3 --version":   "pip 24.0 from /usr/lib/python3/dist-packages/pip (python 3.12)",
+			"mytool --version": "mytool 0.9",
+		},
+		fails: map[string]bool{"broken --version": true},
+	}
+	all := Versions(context.Background(), f.system(), nil, ".", time.Second)
+	if len(all) != len(VersionToolNames()) {
+		t.Fatalf("got %d tools", len(all))
+	}
+	got := map[string]ToolVersion{}
+	for _, v := range all {
+		got[v.Name] = v
+	}
+	if got["go"].Version != "1.26.0" || got["node"].Version != "22.3.0" || got["pip"].Version != "24.0" || got["ruby"].Found {
+		t.Errorf("versions: %+v", got)
+	}
+	named := Versions(context.Background(), f.system(), []string{"MyTool", "go", "broken", "absent"}, ".", time.Second)
+	if named[0].Name != "mytool" || named[0].Version != "0.9" || named[1].Name != "go" || named[2].Error == "" || named[3].Found {
+		t.Errorf("named: %+v", named)
+	}
+}

@@ -15,9 +15,9 @@ import (
 )
 
 func (a *app) netCommand() *cobra.Command {
-	cmd := groupCommand("net", "Inspect ports and test network endpoints")
-	cmd.Example = a.examples("net port 3000", "net http https://example.com/health")
-	cmd.AddCommand(a.netPortCommand(), a.netHTTPCommand())
+	cmd := groupCommand("net", "Inspect addresses, ports and network endpoints")
+	cmd.Example = a.examples("net ip", "net dns example.com", "net ping example.com", "net port 3000", "net http https://example.com/health", "net ssl example.com")
+	cmd.AddCommand(a.netIPCommand(), a.netDNSCommand(), a.netPingCommand(), a.netPortCommand(), a.netHTTPCommand(), a.netSSLCommand())
 	return cmd
 }
 

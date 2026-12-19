@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Rakiir/devkit/internal/clierr"
+	"github.com/Rakiir/devkit/internal/git/gittest"
 )
 
 func TestCodeTodo(t *testing.T) {
@@ -60,5 +61,59 @@ func TestCodeTodo(t *testing.T) {
 	}
 	if r := h.run("code", "todo", filepath.Join(root, "missing")); r.code != clierr.ExitGeneral || !strings.Contains(r.stderr, "missing") {
 		t.Errorf("missing path: %d %q", r.code, r.stderr)
+	}
+}
+
+func TestCodeTodoGitignore(t *testing.T) {
+	root := gittest.Init(t)
+	gittest.Commit(t, root, ".gitignore", "build/\n*.log\n", "ignore")
+	gittest.Write(t, root, "main.go", "// TODO: tracked\n")
+	gittest.Write(t, root, "build/gen.go", "// TODO: generated\n")
+	gittest.Write(t, root, "debug.log", "# TODO: log\n")
+	h := newHarness(t)
+
+	r := h.run("code", "todo", root)
+	if r.code != 0 || !strings.Contains(r.stdout, "tracked") || strings.Contains(r.stdout, "generated") || strings.Contains(r.stdout, "log") {
+		t.Errorf("gitignore honored: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	r = h.run("code", "todo", root, "--no-ignore")
+	if !strings.Contains(r.stdout, "generated") || !strings.Contains(r.stdout, "TODO: log") {
+		t.Errorf("--no-ignore: %q", r.stdout)
+	}
+}
+
+func TestCodeLicenses(t *testing.T) {
+	dir := t.TempDir()
+	writeTestFile(t, filepath.Join(dir, "LICENSE"), []byte("Permission is hereby granted, free of charge, to any person obtaining a copy"))
+	writeTestFile(t, filepath.Join(dir, "package.json"), []byte(`{"license":"MIT","dependencies":{"a":"1","b":"1"}}`))
+	writeTestFile(t, filepath.Join(dir, "node_modules", "a", "package.json"), []byte(`{"name":"a","version":"1.0.0","license":"MIT"}`))
+	writeTestFile(t, filepath.Join(dir, "node_modules", "b", "package.json"), []byte(`{"name":"b","version":"2.0.0","license":"GPL-3.0-only"}`))
+	writeTestFile(t, filepath.Join(dir, "go.mod"), []byte("module m\n\nrequire example.com/x v1.0.0\n"))
+	h := newHarness(t)
+	h.env["GOMODCACHE"] = t.TempDir()
+
+	r := h.run("code", "licenses", dir)
+	if r.code != 0 || !strings.Contains(r.stdout, "project  MIT") || !strings.Contains(r.stdout, "npm  b  2.0.0  GPL-3.0-only") {
+		t.Errorf("list: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	if !strings.Contains(r.stderr, "go dependencies are declared but not installed") || !strings.Contains(r.stderr, "2 dependencies: 1 GPL-3.0-only, 1 MIT") {
+		t.Errorf("stderr: %q", r.stderr)
+	}
+	r = h.run("code", "licenses", dir, "--deny", "gpl-*", "-q")
+	if r.code != clierr.ExitGeneral || strings.Contains(r.stdout, "npm  a") || !strings.Contains(r.stdout, "denied license") {
+		t.Errorf("deny: %d %q %q", r.code, r.stdout, r.stderr)
+	}
+	m := decodeJSON(t, h.run("code", "licenses", dir, "--allow", "MIT", "--json").stdout)
+	if m["violations"] != float64(1) || len(m["packages"].([]any)) != 2 || m["not_installed"].([]any)[0] != "go" {
+		t.Errorf("json: %v", m)
+	}
+	if r := h.run("code", "licenses", dir, "--only", "maven"); r.code != clierr.ExitUsage {
+		t.Errorf("bad --only: %d", r.code)
+	}
+	if r := h.run("code", "licenses", dir, "--deny", "["); r.code != clierr.ExitUsage {
+		t.Errorf("bad pattern: %d", r.code)
+	}
+	if r := h.run("code", "licenses", filepath.Join(dir, "missing")); r.code != clierr.ExitGeneral {
+		t.Errorf("missing dir: %d", r.code)
 	}
 }

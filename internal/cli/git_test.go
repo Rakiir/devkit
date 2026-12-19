@@ -42,7 +42,7 @@ func TestGitSummary(t *testing.T) {
 
 func TestGitMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	for _, cmd := range []string{"summary", "cleanup", "backup"} {
+	for _, cmd := range []string{"summary", "cleanup", "backup", "changelog", "worktree"} {
 		if r := newHarness(t).run("git", cmd); r.code != clierr.ExitEnvironment {
 			t.Errorf("%s without git: %d %q", cmd, r.code, r.stderr)
 		}
