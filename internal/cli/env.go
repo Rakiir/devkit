@@ -21,8 +21,8 @@ import (
 
 func (a *app) envCommand() *cobra.Command {
 	cmd := groupCommand("env", "Diagnose the development environment")
-	cmd.Example = a.examples("env doctor", "env check")
-	cmd.AddCommand(a.envDoctorCommand(), a.envCheckCommand())
+	cmd.Example = a.examples("env doctor", "env check", "env versions", "env path --which python", "env diff .env .env.example")
+	cmd.AddCommand(a.envDoctorCommand(), a.envCheckCommand(), a.envVersionsCommand(), a.envPathCommand(), a.envDiffCommand())
 	return cmd
 }
 

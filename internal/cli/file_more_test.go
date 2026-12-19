@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,20 +8,10 @@ import (
 	"github.com/Rakiir/devkit/internal/clierr"
 )
 
-func writeFile(t *testing.T, path, content string) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestFileSize(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "big", "a"), strings.Repeat("x", 2048))
-	writeFile(t, filepath.Join(dir, "small"), "abc")
+	writeTestFile(t, filepath.Join(dir, "big", "a"), []byte(strings.Repeat("x", 2048)))
+	writeTestFile(t, filepath.Join(dir, "small"), []byte("abc"))
 	h := newHarness(t)
 
 	r := h.run("file", "size", dir)
@@ -50,9 +39,9 @@ func TestFileSize(t *testing.T) {
 
 func TestFileDuplicates(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "a.txt"), "same content")
-	writeFile(t, filepath.Join(dir, "sub", "b.txt"), "same content")
-	writeFile(t, filepath.Join(dir, "c.txt"), "other")
+	writeTestFile(t, filepath.Join(dir, "a.txt"), []byte("same content"))
+	writeTestFile(t, filepath.Join(dir, "sub", "b.txt"), []byte("same content"))
+	writeTestFile(t, filepath.Join(dir, "c.txt"), []byte("other"))
 	h := newHarness(t)
 
 	r := h.run("file", "duplicates", dir)
@@ -74,9 +63,9 @@ func TestFileDuplicates(t *testing.T) {
 func TestFileDiff(t *testing.T) {
 	dir := t.TempDir()
 	a, b, same := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt"), filepath.Join(dir, "same.txt")
-	writeFile(t, a, "one\ntwo\nthree\n")
-	writeFile(t, b, "one\n2\nthree\n")
-	writeFile(t, same, "one\ntwo\nthree\n")
+	writeTestFile(t, a, []byte("one\ntwo\nthree\n"))
+	writeTestFile(t, b, []byte("one\n2\nthree\n"))
+	writeTestFile(t, same, []byte("one\ntwo\nthree\n"))
 	h := newHarness(t)
 
 	r := h.run("file", "diff", a, b)
@@ -100,17 +89,17 @@ func TestFileDiff(t *testing.T) {
 		t.Errorf("json: %v", m)
 	}
 	bin := filepath.Join(dir, "bin")
-	writeFile(t, bin, "x\x00y")
+	writeTestFile(t, bin, []byte("x\x00y"))
 	if r := h.run("file", "diff", a, bin); r.code != clierr.ExitGeneral || !strings.Contains(r.stdout, "Binary files") {
 		t.Errorf("binary: %d %q", r.code, r.stdout)
 	}
 
 	da, db := filepath.Join(dir, "da"), filepath.Join(dir, "db")
-	writeFile(t, filepath.Join(da, "x"), "1")
-	writeFile(t, filepath.Join(db, "x"), "2")
-	writeFile(t, filepath.Join(da, "same"), "s")
-	writeFile(t, filepath.Join(db, "same"), "s")
-	writeFile(t, filepath.Join(db, "new", "y"), "y")
+	writeTestFile(t, filepath.Join(da, "x"), []byte("1"))
+	writeTestFile(t, filepath.Join(db, "x"), []byte("2"))
+	writeTestFile(t, filepath.Join(da, "same"), []byte("s"))
+	writeTestFile(t, filepath.Join(db, "same"), []byte("s"))
+	writeTestFile(t, filepath.Join(db, "new", "y"), []byte("y"))
 	r = h.run("file", "diff", da, db)
 	if r.code != clierr.ExitGeneral || !strings.Contains(r.stdout, "differs") || !strings.Contains(r.stdout, "only in "+db) {
 		t.Errorf("dirs: %d %q", r.code, r.stdout)
