@@ -4,9 +4,10 @@ DevKit is a cross-platform command-line toolkit of everyday developer
 utilities. It runs on Linux, macOS and Windows as a single binary with no
 runtime to install.
 
-> **Status:** the foundation (global flags, configuration, JSON output, exit
-> codes, shell completions), universal, environment, Git, project and Docker
-> utilities, interactive selection and benchmarking are in place. See
+> **Status:** every command of the planned catalog is in place: data,
+> file, code, Git, Docker, network and environment utilities, interactive
+> selection and benchmarking, on top of the foundation (global flags,
+> configuration, JSON output, exit codes, shell completions). See
 > [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
@@ -50,28 +51,44 @@ devkit completion bash     # shell completion script
 | [`data uuid`](docs/commands/data-uuid.md) | Generate UUIDs (v4, or time-ordered v7) |
 | [`data timestamp`](docs/commands/data-timestamp.md) | Convert between Unix timestamps and dates |
 | [`data json`](docs/commands/data-json.md) | Format and validate JSON |
+| [`data yaml`](docs/commands/data-yaml.md) | Format and validate YAML; convert YAML to JSON and JSON to YAML |
+| [`data xml`](docs/commands/data-xml.md) | Format and validate XML |
 | [`data base64`](docs/commands/data-base64.md) | Encode or decode Base64 |
 | [`data url`](docs/commands/data-url.md) | Encode or decode URL percent-encoding |
+| [`data jwt`](docs/commands/data-jwt.md) | Decode a JSON Web Token and verify its signature |
+| [`file size`](docs/commands/file-size.md) | Show what takes the space in a folder |
 | [`file hash`](docs/commands/file-hash.md) | Calculate and verify file checksums |
 | [`file large`](docs/commands/file-large.md) | Find the largest files |
+| [`file duplicates`](docs/commands/file-duplicates.md) | Find files with identical content |
+| [`file diff`](docs/commands/file-diff.md) | Compare two files (unified diff) or two folders |
 | [`file clean`](docs/commands/file-clean.md) | Remove build artifacts and caches (previews unless `--yes`) |
 | [`code todo`](docs/commands/code-todo.md) | Find TODO, FIXME, HACK and XXX comments |
 | [`code stats`](docs/commands/code-stats.md) | Count lines of code, comments and blanks per language |
 | [`code dependencies`](docs/commands/code-dependencies.md) | List dependencies declared in project manifests |
 | [`code secrets`](docs/commands/code-secrets.md) | Find credentials committed to source files |
+| [`code licenses`](docs/commands/code-licenses.md) | List the licenses of a project and its dependencies; enforce a policy |
 | [`git summary`](docs/commands/git-summary.md) | Overview of a repository: branch, changes, stashes, recent commits |
 | [`git cleanup`](docs/commands/git-cleanup.md) | Delete merged local branches (previews unless `--yes`) |
 | [`git backup`](docs/commands/git-backup.md) | Save a repository to a single bundle file |
+| [`git changelog`](docs/commands/git-changelog.md) | Write a Markdown changelog from Conventional Commits |
+| [`git worktree`](docs/commands/git-worktree.md) | List work trees and prune stale ones |
 | [`docker disk`](docs/commands/docker-disk.md) | Disk space used by images, containers, volumes and build cache |
 | [`docker cleanup`](docs/commands/docker-cleanup.md) | Remove stopped containers, unused images and more (previews unless `--yes`) |
 | [`docker stats`](docs/commands/docker-stats.md) | One-shot CPU, memory and I/O table of running containers |
 | [`docker shell`](docs/commands/docker-shell.md) | Open a shell in a container, picked from a list if not named |
 | [`docker logs`](docs/commands/docker-logs.md) | Show, follow and grep a container's logs |
 | [`bench`](docs/commands/bench.md) | Time commands and compare them |
+| [`net ip`](docs/commands/net-ip.md) | Show local IP addresses, and optionally the public one |
+| [`net dns`](docs/commands/net-dns.md) | Look up DNS records |
+| [`net ping`](docs/commands/net-ping.md) | Measure TCP connection time to a host and port |
 | [`net port`](docs/commands/net-port.md) | Identify (and optionally stop) processes occupying ports |
 | [`net http`](docs/commands/net-http.md) | Test an HTTP endpoint: status, timings, redirects, TLS |
+| [`net ssl`](docs/commands/net-ssl.md) | Check a server's TLS certificate and its expiry |
 | [`env doctor`](docs/commands/env-doctor.md) | Diagnose tools, project versions, PATH, Git and Docker |
 | [`env check`](docs/commands/env-check.md) | Check that required environment variables are set |
+| [`env versions`](docs/commands/env-versions.md) | Show installed versions of developer tools |
+| [`env path`](docs/commands/env-path.md) | Inspect PATH and find which program runs for a name |
+| [`env diff`](docs/commands/env-diff.md) | Compare .env files without showing values |
 | [`config`](docs/commands/config.md) | Inspect configuration |
 | [`version`](docs/commands/version.md) | Print version information |
 | [`completion`](docs/commands/completion.md) | Generate shell completion scripts |
@@ -100,6 +117,17 @@ devkit docker cleanup        # then: devkit docker cleanup --yes, or -i to pick
 devkit docker shell web
 devkit docker logs api -f --grep error
 devkit bench "npm run build" "pnpm build"
+devkit data yaml config.yaml --to-json
+devkit data jwt --key public.pem < token.txt
+devkit file size ~/Downloads
+devkit file duplicates ~/Pictures
+devkit file diff old.conf new.conf
+devkit git changelog > RELEASE_NOTES.md
+devkit net dns example.com --type mx
+devkit net ssl example.com --min-days 30
+devkit env path --which python
+devkit env diff .env .env.example --keys-only
+devkit code licenses --deny 'GPL-*,AGPL-*'
 ```
 
 ### Global flags

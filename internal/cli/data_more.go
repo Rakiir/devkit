@@ -216,12 +216,14 @@ Without --key the signature is NOT checked: anyone can make a token with
 any content. --key verifies it with a file holding a PEM public key or
 certificate (RS, PS, ES and EdDSA tokens) or the shared secret (HS tokens;
 one trailing newline is ignored). A PEM key is never used as an HS secret.
-Supported: %s.
+Supported algorithms:
+
+%s
 
 The command exits with code 1 when a --key is given and the signature does
 not match, or the token is expired or not yet valid (exp and nbf, with
 --leeway). Without --key, an expired token is reported but the exit code
-is 0.`, strings.Join(jwt.Algorithms, ", ")),
+is 0.`, wrapList(jwt.Algorithms, "  ", 76)),
 		Example: a.examples(
 			"data jwt eyJhbGciOi...",
 			"data jwt < token.txt",

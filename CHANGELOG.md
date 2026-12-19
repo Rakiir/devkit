@@ -8,6 +8,38 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Phase 6, the rest of the command catalog:
+  - `net ip`: local addresses with scope and the primary one; `--public`
+    asks a web service for the public address.
+  - `net dns`: A, AAAA, CNAME, MX, TXT, NS, SRV and PTR records, from the
+    system resolver or `--server`.
+  - `net ping`: TCP connect time to a host and port, with loss and
+    min/avg/max; no privileges needed.
+  - `net ssl`: a server's certificate, chain, protocol and trust, with
+    `--min-days` to fail on certificates about to expire.
+  - `git changelog`: Markdown changelog since the last tag, grouped by
+    Conventional Commits type, with breaking changes first.
+  - `git worktree`: work trees with branch and state; `--prune --yes`
+    removes records of deleted ones.
+  - `file size`: what takes the space in a folder, largest first.
+  - `file duplicates`: files with identical content and the space wasted;
+    read-only.
+  - `file diff`: unified diff of two files (`-w`, `-U`, stdin) or a
+    comparison of two folders; exits 1 when they differ.
+  - `data yaml`: format and validate YAML keeping comments, convert YAML
+    to JSON (`--to-json`) and JSON to YAML.
+  - `data xml`: format and validate XML, keeping mixed content as is.
+  - `data jwt`: decode a JWT and, with `--key`, verify HS, RS, PS, ES and
+    EdDSA signatures and expiry.
+  - `env versions`: installed versions of about 30 developer tools.
+  - `env path`: PATH entries with problems, and `--which` to see which
+    executable runs and which are shadowed.
+  - `env diff`: compare two .env files, or one with the environment,
+    without printing values.
+  - `code licenses`: licenses of the project and its installed npm,
+    Composer, Python, Go and Rust dependencies, with `--deny`/`--allow`
+    policies.
+
 - Phase 5 advanced utilities:
   - `docker disk`: space used by images, containers, volumes and build
     cache, and how much is reclaimable.
@@ -99,6 +131,12 @@ uses [Semantic Versioning](https://semver.org/).
   - Version metadata from `-ldflags` or Go build info.
   - CI on Linux, macOS and Windows, and cross-compiled builds for
     linux, darwin and windows on amd64 and arm64.
+
+### Changed
+
+- `code todo` honors `.gitignore` inside a Git repository, like
+  `code stats`, `code dependencies` and `code secrets`; `--no-ignore`
+  reads everything.
 
 ### Fixed
 

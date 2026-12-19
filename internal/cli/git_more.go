@@ -32,13 +32,16 @@ it right after tagging a release describes that release. --from sets the
 start, and --all starts at the first commit. The heading is --title, the
 tag at --to, or "Unreleased".
 
-Types with a section, in order: %s. Commits that do not follow the
-convention go under "Other changes". Breaking changes ("feat!:" or a
-"BREAKING CHANGE:" footer) are also listed first. Merge commits are left
-out unless --merges is given.
+Types with a section, in order:
+
+%s
+
+Commits that do not follow the convention go under "Other changes".
+Breaking changes ("feat!:" or a "BREAKING CHANGE:" footer) are also listed
+first. Merge commits are left out unless --merges is given.
 
 The repository is only read. Redirect the output to save it, for example
-to paste it into CHANGELOG.md.`, strings.Join(changelog.KnownTypes(), ", ")),
+to paste it into CHANGELOG.md.`, wrapList(changelog.KnownTypes(), "  ", 76)),
 		Example: a.examples(
 			"git changelog",
 			"git changelog --from v1.2.0 --to v1.3.0",

@@ -173,10 +173,13 @@ func (a *app) netDNSCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "dns <name | ip>",
 		Short: "Look up DNS records",
-		Long: fmt.Sprintf(`Look up the DNS records of a name: %s by default. Use
---type to choose others (%s, or "any" for all). An IP address is looked up
-in reverse (PTR) instead. SRV names are given in full, such as
-_sip._tcp.example.com.
+		Long: fmt.Sprintf(`Look up the DNS records of a name: %s by default.
+--type chooses others, or "any" for all of:
+
+%s
+
+An IP address is looked up in reverse (PTR) instead. SRV names are given
+in full, such as _sip._tcp.example.com.
 
 Queries go to the system resolver, or to --server (an address, with port 53
 unless another is given). The system resolver may answer from /etc/hosts or
@@ -184,7 +187,7 @@ a local cache. Record TTLs are not shown.
 
 The command exits with code 1 when the name does not exist or has none of
 the asked record types, and 3 when a query fails (timeout, unreachable or
-failing server) and nothing was found.`, strings.Join(dnslookup.DefaultTypes, ", "), strings.Join(dnslookup.Types, ", ")),
+failing server) and nothing was found.`, strings.Join(dnslookup.DefaultTypes, ", "), wrapList(dnslookup.Types, "  ", 76)),
 		Example: a.examples(
 			"net dns example.com",
 			"net dns example.com --type mx,txt",

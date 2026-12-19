@@ -167,10 +167,10 @@ current one), and how much space the extra copies take.
 
 Files are grouped by size, then by a SHA-256 of their first 64 KiB, then by
 a SHA-256 of their whole content, so only likely duplicates are read in
-full. Empty files are ignored. Symbolic links are not followed, a file with
-several hard links counts once (removing a link frees nothing), and %s
-folders are skipped. --exclude takes glob patterns matched against file and
-folder names.
+full. Empty files are ignored. Symbolic links are not followed, a file
+with several hard links counts once (removing a link frees nothing), and
+%s folders are skipped. --exclude takes glob patterns matched
+against file and folder names.
 
 Nothing is deleted or changed; review the groups and remove copies
 yourself. Groups are listed with the most wasted space first.`, strings.Join(dupes.SkipDirs, ", ")),
