@@ -78,6 +78,9 @@ type app struct {
 	newDocker   func() (*docker.Client, error) // docker.New when nil
 	pick        pickFunc                       // picker.Run when nil
 	interactive *bool                          // overrides terminal detection
+
+	// Test hooks for the network commands.
+	netHooks netHooks
 }
 
 // Run executes the command line in env and returns the process exit code.
