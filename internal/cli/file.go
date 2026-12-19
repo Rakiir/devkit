@@ -18,9 +18,9 @@ import (
 )
 
 func (a *app) fileCommand() *cobra.Command {
-	cmd := groupCommand("file", "Inspect files")
-	cmd.Example = a.examples("file hash go.sum", "file large ~/projects --min-size 100MB", "file clean")
-	cmd.AddCommand(a.fileHashCommand(), a.fileLargeCommand(), a.fileCleanCommand())
+	cmd := groupCommand("file", "Inspect, compare and clean files")
+	cmd.Example = a.examples("file size", "file hash go.sum", "file large ~/projects --min-size 100MB", "file duplicates ~/Downloads", "file diff a.txt b.txt", "file clean")
+	cmd.AddCommand(a.fileSizeCommand(), a.fileHashCommand(), a.fileLargeCommand(), a.fileDuplicatesCommand(), a.fileDiffCommand(), a.fileCleanCommand())
 	return cmd
 }
 
