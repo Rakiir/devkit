@@ -5,8 +5,8 @@ utilities. It runs on Linux, macOS and Windows as a single binary with no
 runtime to install.
 
 > **Status:** the foundation (global flags, configuration, JSON output, exit
-> codes, shell completions), universal, environment, Git and project
-> utilities are in place. Docker and other advanced utilities are next. See
+> codes, shell completions), universal, environment, Git, project and Docker
+> utilities, interactive selection and benchmarking are in place. See
 > [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
@@ -62,6 +62,12 @@ devkit completion bash     # shell completion script
 | [`git summary`](docs/commands/git-summary.md) | Overview of a repository: branch, changes, stashes, recent commits |
 | [`git cleanup`](docs/commands/git-cleanup.md) | Delete merged local branches (previews unless `--yes`) |
 | [`git backup`](docs/commands/git-backup.md) | Save a repository to a single bundle file |
+| [`docker disk`](docs/commands/docker-disk.md) | Disk space used by images, containers, volumes and build cache |
+| [`docker cleanup`](docs/commands/docker-cleanup.md) | Remove stopped containers, unused images and more (previews unless `--yes`) |
+| [`docker stats`](docs/commands/docker-stats.md) | One-shot CPU, memory and I/O table of running containers |
+| [`docker shell`](docs/commands/docker-shell.md) | Open a shell in a container, picked from a list if not named |
+| [`docker logs`](docs/commands/docker-logs.md) | Show, follow and grep a container's logs |
+| [`bench`](docs/commands/bench.md) | Time commands and compare them |
 | [`net port`](docs/commands/net-port.md) | Identify (and optionally stop) processes occupying ports |
 | [`net http`](docs/commands/net-http.md) | Test an HTTP endpoint: status, timings, redirects, TLS |
 | [`env doctor`](docs/commands/env-doctor.md) | Diagnose tools, project versions, PATH, Git and Docker |
@@ -89,6 +95,11 @@ devkit git backup -o ~/backups
 devkit code stats
 devkit code dependencies
 devkit code secrets
+devkit docker disk
+devkit docker cleanup        # then: devkit docker cleanup --yes, or -i to pick
+devkit docker shell web
+devkit docker logs api -f --grep error
+devkit bench "npm run build" "pnpm build"
 ```
 
 ### Global flags

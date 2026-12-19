@@ -8,6 +8,25 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Phase 5 advanced utilities:
+  - `docker disk`: space used by images, containers, volumes and build
+    cache, and how much is reclaimable.
+  - `docker cleanup`: remove stopped containers, dangling (or with
+    `--all-images`, unused) images, unused networks, anonymous volumes
+    (`--volumes`) and build cache, by ID and never forced; previews unless
+    `--yes`, with `--only`, `--older-than` and `-i`. Named volumes are never
+    removed.
+  - `docker stats`: one sample of CPU, memory, network and block I/O per
+    running container, sortable.
+  - `docker shell`: bash or sh in a running container, or a command after
+    `--`; containers can be named by part of their name.
+  - `docker logs`: tail, follow, `--since`, `--grep` and JSON lines.
+  - Interactive selection: a filterable list (Bubble Tea) used when a
+    container is not named or ambiguous, and by `docker cleanup -i` and
+    `git cleanup -i`. It only appears when stdin and stderr are terminals.
+  - `bench`: time commands, with warm-up runs, mean, σ, median, range,
+    CPU time and a speed comparison.
+- `charm.land/bubbletea/v2` is now a dependency (interactive selection).
 - Phase 4 Git and project utilities:
   - `git summary`: branch and upstream, operation in progress, working
     tree changes, stashes, branches, tags, remotes (credentials removed)

@@ -5,12 +5,14 @@ this repository. Read it fully before making changes.
 
 ## Current state
 
-- **Phases 1 (Foundation), 2 (Universal Utilities), 3 (Environment
-  Utilities) and 4 (Git and Project Utilities) are implemented.** See
-  [CHANGELOG.md](CHANGELOG.md).
+- **Phases 1 to 5 are implemented**: foundation, universal, environment,
+  Git and project utilities, then Docker, interactive selection and
+  benchmarking. See [CHANGELOG.md](CHANGELOG.md).
 - Pushing a `v*` tag publishes a GitHub release with binaries
   (`.github/workflows/release.yml`).
-- Next up: Phase 5.
+- Next up: the commands listed in section 4 that no phase covers yet
+  (`net ip`, `net dns`, `git changelog`, `file duplicates`, `data yaml`,
+  ...).
 
 ## Repository layout
 
@@ -26,6 +28,9 @@ internal/file/       logic for `file` commands (hash, large, clean)
 internal/code/       logic for `code` commands (todo, stats, deps, secrets)
 internal/git/        logic for `git` commands (summary, cleanup, backup); repo runs git, gittest builds test repos
 internal/srcfiles/   lists a project's files, honoring .gitignore inside a Git repository
+internal/docker/     docker CLI client and parsing (cleanup in docker/cleanup, fakes in docker/dockertest)
+internal/tui/picker/ Bubble Tea list for interactive selection (only when stdin and stderr are terminals)
+internal/bench/      timing for the bench command
 internal/netutil/    logic for `net` commands (port, httpcheck)
 internal/env/        logic for `env` commands (doctor, envcheck)
 internal/dotenv/     parser for .env files
@@ -354,10 +359,15 @@ Prioritize:
 7. `file clean --all` - Also remove `dist`, `out` and `coverage`.
 8. Release workflow: binaries attached to a GitHub release for each tag.
 
-### Phase 5: Advanced Utilities
+### Phase 5: Advanced Utilities (done)
 
-Expand into Docker management, networking diagnostics, interactive selection,
-benchmarking, and additional utilities.
+1. `docker disk`, `docker cleanup`, `docker stats`, `docker shell`,
+   `docker logs` - Docker management through the docker CLI.
+2. Interactive selection: a filterable picker for `docker shell`,
+   `docker logs`, `docker cleanup -i` and `git cleanup -i`.
+3. `bench` - Time and compare commands.
+
+Next: networking diagnostics and the remaining commands of section 4.
 
 ## 9. Safety Requirements
 

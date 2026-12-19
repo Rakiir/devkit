@@ -16,6 +16,7 @@ import (
 
 	"github.com/Rakiir/devkit/internal/clierr"
 	"github.com/Rakiir/devkit/internal/config"
+	"github.com/Rakiir/devkit/internal/docker"
 	"github.com/Rakiir/devkit/internal/env/doctor"
 	"github.com/Rakiir/devkit/internal/output"
 )
@@ -72,6 +73,11 @@ type app struct {
 	printer     *output.Printer
 
 	doctorSystem *doctor.System // replaces the real machine in env doctor tests
+
+	// Test hooks for Docker and interactive selection.
+	newDocker   func() (*docker.Client, error) // docker.New when nil
+	pick        pickFunc                       // picker.Run when nil
+	interactive *bool                          // overrides terminal detection
 }
 
 // Run executes the command line in env and returns the process exit code.
