@@ -1,21 +1,54 @@
-MIT License
+Personal Use, Non-Commercial License (PNCL)
 
-Copyright (c) 2026 Rakiir
+Copyright © 2026 [Your Name]. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Grant of Permission
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation (the "Software"), to use, copy, modify, and distribute the Software, subject to the conditions outlined below.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This license grants permission for personal, non-commercial use only.
+
+2. Permitted Uses
+
+You are permitted to:
+
+- Download, install, and use the Software for personal purposes.
+- Modify, adapt, and create derivative works of the Software for personal use.
+- Share, redistribute, and publish the original or modified Software, provided that such distribution is free of charge and complies with this license.
+- Publish modifications and derivative works on public repositories, including GitHub, provided that they remain non-commercial.
+
+3. Prohibited Uses
+
+You may not:
+
+- Sell the Software, modified versions, or derivative works.
+- Use the Software for commercial purposes or in connection with a business or revenue-generating activity.
+- Monetize the Software or derivative works through advertising, subscriptions, donations tied to access, paid services, or other revenue-generating mechanisms.
+- Charge fees for access to, distribution of, or use of the Software.
+- Incorporate the Software into commercial products or services without prior written permission from the copyright holder.
+
+Commercial use requires explicit written authorization from the copyright holder.
+
+4. Attribution and Copyright
+
+All copies and substantial portions of the Software must retain the original copyright notice and this license.
+
+Modifications and derivative works must clearly identify that changes have been made and must not misrepresent the original author or copyright holder.
+
+Nothing in this license transfers ownership or copyright of the Software. All rights not expressly granted are reserved by the copyright holder.
+
+5. No Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+6. Termination
+
+Any violation of the terms of this license automatically terminates the permissions granted herein.
+
+Upon termination, you must cease all use and distribution of the Software unless written authorization is obtained from the copyright holder.
+
+7. Acceptance
+
+By using, copying, modifying, or distributing the Software, you agree to the terms and conditions of this license.
