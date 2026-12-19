@@ -27,14 +27,20 @@ into links. Nothing is modified.
 
 Only the first marker on each line is reported.
 
-## What is skipped
+## Which files are read
+
+Inside a Git repository, the files are those Git would commit: tracked
+files and untracked files that `.gitignore` does not exclude, so build
+output and dependencies listed there are left out. `--no-ignore` reads
+everything. Outside a repository, or with `--no-ignore`, the tree is
+walked, skipping `.git`, `.hg`, `.svn`, `node_modules` and Python virtual
+environments (folders holding `pyvenv.cfg`).
+
+Also skipped:
 
 - Binary files (a NUL byte in the first 8000 bytes, as Git decides).
-- The directories `.git`, `.hg`, `.svn` and `node_modules`.
 - Anything matching `--exclude`.
 - The rest of a file after a line longer than 1 MiB, with a warning.
-
-`.gitignore` files are not read; use `--exclude` for build output.
 
 ## Examples
 
@@ -43,6 +49,7 @@ devkit code todo
 devkit code todo src tests
 devkit code todo --tags TODO,FIXME,BUG
 devkit code todo --exclude vendor,dist,'*.min.js'
+devkit code todo --no-ignore      # include .gitignored files
 devkit code todo --json | jq '.counts'
 ```
 
@@ -52,6 +59,7 @@ devkit code todo --json | jq '.counts'
 | --- | --- | --- |
 | `--tags` | `TODO,FIXME,HACK,XXX` | Markers to search for (letters, digits and underscores) |
 | `--exclude` | | Glob patterns matched against file and directory names |
+| `--no-ignore` | off | Also read files that `.gitignore` excludes |
 
 ## Output
 
