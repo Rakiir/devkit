@@ -34,7 +34,9 @@ func (a *app) envVersionsCommand() *cobra.Command {
 are on PATH.
 
 With no arguments, every known tool that is installed is listed (--all
-also lists the missing ones): %s.
+also lists the missing ones):
+
+%s
 
 Named tools are shown whether or not they are installed; a name that is not
 in the list is asked "<name> --version". Each tool only prints its
@@ -42,7 +44,7 @@ version, with a time limit; nothing is downloaded and nothing named in
 project files is run.
 
 The command exits with code 1 when a named tool is not installed or does
-not run.`, strings.Join(doctor.VersionToolNames(), ", ")),
+not run.`, wrapList(doctor.VersionToolNames(), "  ", 76)),
 		Example: a.examples(
 			"env versions",
 			"env versions go node python",
@@ -342,4 +344,26 @@ func (a *app) writeEnvDiff(w io.Writer, res envDiffResult) error {
 		a.printer.Infof("no differences (%d %s)", res.Same, plural(res.Same, "variable", "variables"))
 	}
 	return nil
+}
+
+// wrapList joins items with commas into lines of at most width characters,
+// each starting with indent.
+func wrapList(items []string, indent string, width int) string {
+	var lines []string
+	line := indent
+	for i, it := range items {
+		word := it
+		if i < len(items)-1 {
+			word += ","
+		}
+		if line != indent && len(line)+1+len(word) > width {
+			lines = append(lines, line)
+			line = indent
+		}
+		if line != indent {
+			line += " "
+		}
+		line += word
+	}
+	return strings.Join(append(lines, line), "\n")
 }
