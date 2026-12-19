@@ -79,6 +79,23 @@ var Rules = []Rule{
 	{Kind: "venv", Dirs: []string{".venv", "venv"}, Marker: func(parent, name string) bool {
 		return exists(filepath.Join(parent, name, "pyvenv.cfg"))
 	}, Flag: "venv"},
+	{Kind: "output", Dirs: []string{"dist", "out", "coverage"}, Marker: beside(ProjectFiles, ProjectGlobs), Flag: "all"},
+}
+
+// ProjectFiles and ProjectGlobs name the project files beside which dist,
+// out and coverage folders count as build output (with --all).
+var (
+	ProjectFiles = []string{
+		"package.json", "pyproject.toml", "setup.py", "setup.cfg", "Cargo.toml", "go.mod",
+		"pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts",
+		"composer.json", "Gemfile", "mix.exs", "pubspec.yaml", "CMakeLists.txt", "deno.json",
+	}
+	ProjectGlobs = []string{"*.csproj", "*.fsproj", "*.vbproj", "*.sln"}
+)
+
+func beside(names, patterns []string) func(parent, name string) bool {
+	byName, byGlob := besideAny(names...), besideGlob(patterns...)
+	return func(parent, name string) bool { return byName(parent, name) || byGlob(parent, name) }
 }
 
 // DefaultKinds lists the kinds that are on without a flag.
@@ -97,6 +114,7 @@ type Options struct {
 	Only    []string // default kinds to keep; empty keeps all of them
 	Node    bool     // also node_modules
 	Venv    bool     // also Python virtual environments
+	All     bool     // also dist, out and coverage beside a project file
 	Exclude []string // glob patterns on names; matches are neither removed nor entered
 	// Tracked reports which paths (relative to the root, slash-separated)
 	// hold files tracked by Git; nil skips that safeguard.
@@ -308,6 +326,10 @@ func activeRules(opts Options) []Rule {
 			}
 		case "venv":
 			if opts.Venv {
+				out = append(out, r)
+			}
+		case "all":
+			if opts.All {
 				out = append(out, r)
 			}
 		}

@@ -14,4 +14,6 @@ Usage errors (code 2) are followed by a hint such as
 stderr as a JSON object that includes `exit_code`; see [output.md](output.md).
 
 Commands that need additional codes document them in their own page under
-[commands/](commands/).
+[commands/](commands/). Commands that check something, such as
+`file hash --verify` and `code secrets`, exit with 1 when the check fails,
+so they can gate a script or CI job.

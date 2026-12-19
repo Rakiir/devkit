@@ -1,0 +1,88 @@
+name: Release
+
+# Publishes a GitHub release with binaries for every platform when a
+# version tag is pushed:
+#
+#   git tag v0.4.0 && git push origin v0.4.0
+#
+# Tags with a hyphen (v0.4.0-rc.1) are published as prereleases.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...
+
+  release:
+    name: Build and publish
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload assets
+    env:
+      CGO_ENABLED: "0"
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=github.com/Rakiir/devkit/internal/buildinfo
+          date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          ldflags="-s -w -X ${pkg}.version=${TAG} -X ${pkg}.commit=${GITHUB_SHA} -X ${pkg}.date=${date}"
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            goos="${target%/*}"
+            goarch="${target#*/}"
+            name="devkit_${TAG#v}_${goos}_${goarch}"
+            ext=""
+            if [ "$goos" = "windows" ]; then ext=".exe"; fi
+            stage="build/${name}"
+            mkdir -p "$stage"
+            GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "$ldflags" -o "${stage}/devkit${ext}" ./cmd/devkit
+            cp README.md LICENSE CHANGELOG.md "$stage/"
+            if [ "$goos" = "windows" ]; then
+              (cd build && zip -qr "../dist/${name}.zip" "$name")
+            else
+              tar -C build -czf "dist/${name}.tar.gz" "$name"
+            fi
+          done
+          (cd dist && sha256sum * > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Check the version stamp
+        run: |
+          ./build/devkit_${TAG#v}_linux_amd64/devkit version | tee /dev/stderr | grep -F "${TAG}"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" dist/* --verify-tag --generate-notes --title "$TAG" $prerelease

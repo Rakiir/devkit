@@ -36,9 +36,9 @@ commands:
 
 Unknown top-level keys and invalid values are errors, so typos are reported.
 An unknown flag under `commands` prints a warning and is ignored. Flags that
-confirm a destructive action (`file clean --yes`, `net port --kill` and
-`--yes`) can only be given on the command line; in the config file they are
-ignored with a warning.
+confirm a destructive action (`file clean --yes`, `git cleanup --yes`,
+`net port --kill` and `--yes`) can only be given on the command line; in the
+config file they are ignored with a warning.
 
 ## Environment variables
 

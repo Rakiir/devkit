@@ -68,6 +68,7 @@ pipelines. Use --json for machine-readable output.`, a.name),
 		a.dataCommand(),
 		a.fileCommand(),
 		a.codeCommand(),
+		a.gitCommand(),
 		a.netCommand(),
 		a.envCommand(),
 	)

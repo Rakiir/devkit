@@ -20,6 +20,7 @@ devkit file clean                         # preview
 devkit file clean --yes                   # delete
 devkit file clean ~/src --only python,rust -y
 devkit file clean --node --venv           # include dependencies in the preview
+devkit file clean --all                   # include dist, out and coverage
 devkit file clean --exclude vendored --json
 ```
 
@@ -32,6 +33,7 @@ devkit file clean --exclude vendored --json
 | `--only` | all default kinds | Limit to these kinds (see below), comma-separated |
 | `--node` | off | Also remove `node_modules` folders that sit beside a `package.json` |
 | `--venv` | off | Also remove `.venv` and `venv` folders that hold a `pyvenv.cfg` |
+| `--all` | off | Also remove `dist`, `out` and `coverage` folders that sit beside a project file |
 | `--exclude` | | Glob patterns on names; matching files and folders are neither removed nor entered |
 
 ## What is removed
@@ -51,10 +53,13 @@ belongs to sits beside it, so your own folder that happens to be called
 | `os` | `.DS_Store` and `Thumbs.db` files | anywhere |
 | `node_modules` (`--node`) | `node_modules` | `package.json` |
 | `venv` (`--venv`) | `.venv`, `venv` | a `pyvenv.cfg` inside |
+| `output` (`--all`) | `dist`, `out`, `coverage` | a project file: `package.json`, `pyproject.toml`, `setup.py`, `setup.cfg`, `Cargo.toml`, `go.mod`, `pom.xml`, `build.gradle[.kts]`, `settings.gradle[.kts]`, `composer.json`, `Gemfile`, `mix.exs`, `pubspec.yaml`, `CMakeLists.txt`, `deno.json`, a `*.csproj`, `*.fsproj`, `*.vbproj` or `*.sln` |
 
-`dist`, `out` and `coverage` are not removed, because projects often commit
-them. Go keeps no build output in the project, and its global caches are
-out of scope.
+`dist`, `out` and `coverage` are only removed with `--all`, because projects
+sometimes commit them. Inside a Git repository a folder that holds tracked
+files is skipped even then. `--all` does not turn on `--node` or `--venv`.
+Go keeps no build output in the project, and its global caches are out of
+scope.
 
 ## Safety
 
